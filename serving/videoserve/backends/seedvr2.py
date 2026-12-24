@@ -45,18 +45,17 @@ class SeedVR2(Upscaler):
         self._small = is_small_gpu(self.device)
         self._args.dit_offload_device = self._args.vae_offload_device = "cpu" if self._small else "0"
         self._args.uniform_batch_size = True
+        # Decoding 21 frames of 1080p in one piece ran out of memory on an L40S, so it always goes in tiles.
+        self._args.vae_encode_tiled = self._args.vae_decode_tiled = True
         self._args.temporal_overlap = OVERLAP
 
     def process(self, frames, count, src, dst, options, emit):
         import numpy as np
         import torch
 
-        pixels = dst[0] * dst[1]
-        frugal = self.low_memory or self._small
-        batch = batch_frames(pixels, frugal)
+        batch = batch_frames(dst[0] * dst[1], self.low_memory or self._small)
         args = self._args
         args.batch_size, args.seed, args.resolution = batch, options["seed"], min(dst)
-        args.vae_encode_tiled = args.vae_decode_tiled = frugal or pixels > 1920 * 1088
 
         step = batch - OVERLAP
         chunk = batch + step * 2  # three overlapping batches per call bounds host memory
