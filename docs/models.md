@@ -50,18 +50,19 @@ A GAN that treats every frame as a separate picture, in tiles. It needs the leas
 
 ### Kandinsky VSR 2.0
 
-**In progress: it cannot be selected yet.** Its settings will be added here when the code lands.
+**In progress: it cannot be selected yet.** Its settings will be added here when the code lands. Until then, the authors offer [their own ComfyUI nodes](https://github.com/kandinskylab/kandinsky-video-sr#comfyui).
 
-[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab was released on 26 November 2026 under the MIT licence, for code and weights. It upscales by 2x, 2.25x or 4x. The video is encoded, enlarged in latent space, refined in overlapping tiles and decoded. The [recommended weights](https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers) need two diffusion steps. The authors support clips of up to 15 seconds at 24 fps, and trained the model on 5-second clips.
+[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab was released on 26 November 2026 under the MIT licence. It upscales by 2x, 2.25x or 4x. The video is encoded and split into overlapping tiles. Each tile is enlarged in latent space, refined in two diffusion steps and decoded, and the tiles are blended together. The authors support clips of up to 15 seconds at 24 fps, and trained the model on 5-second clips.
 
-The authors published these timings for the **earlier VSR 1.0**, distilled to two steps, on one H100. They cover 121 frames at 768x512 and only the upscaling pass. They were not measured in this repository:
+The authors published these figures for one H100 with 80 GB, upscaling 121 frames from 864x480 to 1728x960 (2x) and 3456x1920 (4x). **They were not measured in this repository:**
 
-| Scale | Output | Tiles | Time |
+| Weights | Peak GPU memory | First run, 2x / 4x | Next runs, 2x / 4x |
 | --- | --- | --- | --- |
-| 2x | 1536x1024 | 9 | 41 s |
-| 4x | 3072x2048 | 25 | 118 s |
+| [Full, bf16](https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers) | 25.8 GiB | 134 / 219 s | 37.9 / 123.2 s |
+| GGUF Q8_0 | 21.9 GiB | 120 / 210 s | 37.4 / 124.4 s |
+| GGUF Q8_0 with offload | 16.3 GiB | 179 / 377 s | 88.2 / 286.8 s |
 
-That is about 3 frames per second at 2x and 1 at 4x. The authors give no memory figure.
+The first run includes loading the model. Source: the [Required Resources](https://github.com/kandinskylab/kandinsky-video-sr#required-resources) section of the project's README, read on 24 December 2026.
 
 ## Faces: VividFace
 

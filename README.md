@@ -1,49 +1,57 @@
-<div align="center">
+<p align="center">
+  <img src="docs/assets/hero.svg" alt="VEnhancer ComfyUI Wrapper" width="100%">
+</p>
 
-# VEnhancer ComfyUI Wrapper
+<h3 align="center">Open-source video upscaling and post-production in one place</h3>
 
-**Open-source video upscaling and post-production in one place.**<br>
-Clean up, upscale, restore faces, raise the frame rate, grade and export, from ComfyUI or through your own API on Modal.
+<p align="center">
+  Clean up, upscale, restore faces, raise the frame rate, grade and export.<br>
+  In ComfyUI, or through your own API on Modal.
+</p>
 
-[![ComfyUI](https://img.shields.io/badge/ComfyUI-custom_nodes-2b7489)](#comfyui)
-[![Modal](https://img.shields.io/badge/Modal-serverless_API-3fb950)](serving/README.md)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab)](serving/pyproject.toml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+<p align="center">
+  <a href="#comfyui"><img alt="ComfyUI custom nodes" src="https://img.shields.io/badge/ComfyUI-custom_nodes-E3C93C?style=for-the-badge&labelColor=12141A"></a>
+  <a href="serving/README.md"><img alt="Modal serverless API" src="https://img.shields.io/badge/Modal-serverless_API-46B45A?style=for-the-badge&labelColor=12141A"></a>
+  <a href="serving/pyproject.toml"><img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10+-3FBFC4?style=for-the-badge&labelColor=12141A"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-C65BB4?style=for-the-badge&labelColor=12141A"></a>
+</p>
 
-[Quick start](#quick-start) · [Models](#models) · [Recipes](docs/recipes.md) · [API guide](serving/README.md) · [Architecture](docs/architecture.md) · [Troubleshooting](docs/troubleshooting.md)
-
-</div>
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#models"><b>Models</b></a> ·
+  <a href="docs/recipes.md"><b>Recipes</b></a> ·
+  <a href="serving/README.md"><b>API guide</b></a> ·
+  <a href="docs/architecture.md"><b>Architecture</b></a> ·
+  <a href="docs/troubleshooting.md"><b>Troubleshooting</b></a>
+</p>
 
 > [!IMPORTANT]
 > **Early release.** The API and its pipeline pass their tests on CPU, with stand-ins for the AI models. No model has been run on a GPU from this repository yet, and the API has not been deployed yet. See [what has been checked](#project-status).
 
+## News
+
+- **December 2026:** [Kandinsky VSR 2.0](#kandinsky-vsr-20) and ReCaVSR are being added.
+- **December 2026:** The ComfyUI nodes are being rebuilt for current ComfyUI.
+- **December 2026:** New [API for Modal](serving/README.md), with four upscalers, face restoration and frame interpolation.
+
 ## What it does
 
-One job can use any of these steps, in this order. Every step is optional.
+<p align="center">
+  <img src="docs/assets/pipeline.svg" alt="The steps of a job: prepare, upscale, faces, frame rate, finish, export" width="100%">
+</p>
+
+One job can use any of these steps, in this order. Leave out the ones you do not need.
 
 | Step | What you can do | With |
 | --- | --- | --- |
 | **Prepare** | Deinterlace, denoise, stabilise, convert HDR to SDR | FFmpeg |
 | **Upscale** | Up to 4x, and up to 4K depending on the model | FlashVSR+, RelayVSR, SeedVR2, Real-ESRGAN |
-| **Restore faces** | Follow each face through a shot and restore many frames together | VividFace |
-| **Interpolate** | Raise the frame rate, up to 240 fps, without blending across shot cuts | RIFE 4.25 |
+| **Faces** | Follow each face through a shot and restore many frames together | VividFace |
+| **Frame rate** | Go up to 240 fps, without blending across shot cuts | RIFE 4.25 |
 | **Finish** | Deband, sharpen, apply a LUT, add grain, set loudness | FFmpeg |
 | **Export** | H.264, H.265, AV1 or ProRes, in 8 or 10 bits | FFmpeg |
 
-```mermaid
-flowchart LR
-    A[Source video] --> B[Prepare]
-    B --> C{Split at<br>shot cuts}
-    C --> D1[GPU: segment 1]
-    C --> D2[GPU: segment 2]
-    C --> D3[GPU: segment n]
-    D1 --> E[Join]
-    D2 --> E
-    D3 --> E
-    E --> F[Finish and export]
-```
-
-Upscaling, face restoration and interpolation each run this way. On Modal, segments of a long video run in parallel on separate GPUs, and the GPUs shut down when there is no work. [How it works](docs/architecture.md)
+On Modal, a long video is split at shot cuts and its segments run in parallel on separate GPUs, which shut down when there is no work. [How it works](docs/architecture.md)
 
 ## Quick start
 
@@ -77,7 +85,9 @@ curl https://YOUR-WORKSPACE--videoserve-api.modal.run/v1/jobs \
 
 The [API guide](serving/README.md) covers uploads, job status, downloads, webhooks, settings and cost.
 
-### On your own machine
+<details>
+<summary><b>Run it on your own machine</b></summary>
+<br>
 
 The same pipeline runs from the command line. This example needs FFmpeg but no GPU, because `lanczos` is a plain resize:
 
@@ -88,6 +98,8 @@ videoserve input.mp4 output.mp4 --model lanczos --scale 2
 ```
 
 The AI models also need a CUDA GPU and [some more setup](serving/README.md#run-on-your-own-machine).
+
+</details>
 
 ### ComfyUI
 
@@ -109,17 +121,20 @@ The install steps, the node reference and example workflows will be added here w
 
 "Choose it for" follows each model's design and its authors' descriptions, not a comparison made here. [Choosing a model](docs/models.md) has download sizes, default GPUs and more detail.
 
-### Being added: 2026 models
+### Kandinsky VSR 2.0
 
 > [!NOTE]
-> These two are in progress and cannot be selected in the API or the nodes yet.
+> In progress: it cannot be selected in the API or the nodes of this repository yet.
 
-| Model | What it adds | Scales | Licence |
-| --- | --- | --- | --- |
-| **[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr)** (November 2026) | The quality option: two diffusion steps over overlapping tiles, for clips up to 15 seconds | 2x, 2.25x, 4x | MIT |
-| **[ReCaVSR](https://github.com/kopperx/ReCaVSR)** (September 2026) | A fast streaming upscaler | To be confirmed | Apache-2.0 |
+[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab is the coming **quality option**. It refines the video in overlapping tiles with two diffusion steps per tile.
 
-Kandinsky VSR trades speed for quality. [The authors' own timings](docs/models.md#kandinsky-vsr-20) are in the model guide.
+| Released | Scales | Clip length | Licence | Authors' peak GPU memory | Authors' time for 5 seconds of video |
+| --- | --- | --- | --- | --- | --- |
+| November 2026 | 2x, 2.25x, 4x | Up to 15 seconds | MIT | 25.8 GiB | 38 s at 2x, 123 s at 4x |
+
+The authors measured these figures on an H100, from 864x480. They have not been checked here. [More detail](docs/models.md#kandinsky-vsr-20)
+
+Also being added: [ReCaVSR](https://github.com/kopperx/ReCaVSR) (September 2026, Apache-2.0), a fast streaming upscaler.
 
 ## Results
 
