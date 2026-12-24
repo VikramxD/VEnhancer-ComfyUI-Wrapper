@@ -1,38 +1,33 @@
 [project]
 name = "ve-enhancer-comfyui"
-version = "0.1.0"
-description = "ComfyUI workflow for VEnhancer Inference"
+version = "1.0.0"
+description = "Video upscaling and post-production for ComfyUI: SeedVR2, RelayVSR, FlashVSR+, Real-ESRGAN, frame interpolation and face restoration behind one set of nodes"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = [
-    "torch>=2.0.0",
-    "torchvision>=0.15.0",
-    "opencv-python==4.10.0.84",
-    "easydict==1.13",
-    "einops==0.8.0",
-    "open-clip-torch==2.20.0",
-    "xformers==0.0.21",
-    "fairscale==0.4.13",
-    "torchsde==0.2.6",
-    "pytorch-lightning==2.0.1",
-    "diffusers==0.30.0",
-    "huggingface_hub==0.23.3",
-    "numpy==1.24",
-    "transformers>=4.30.0",
-    "accelerate>=0.20.0",
-    "safetensors>=0.3.0",
-    "sentencepiece",
-    "bitsandbytes",
-    "pydantic-settings",
-    "loguru"
-]
+# This repository's own code. vsr/vendor/flashvsr_plus is Apache-2.0 and keeps its own licence file.
+license = { text = "MIT" }
+# ComfyUI brings torch, av, numpy and safetensors. Pinning them here would break its install.
+dependencies = ["einops", "huggingface_hub>=0.28"]
 
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+[project.optional-dependencies]
+faces = ["diffusers>=0.35", "opencv-python-headless>=4.10"]
+dev = ["pytest>=8", "ruff>=0.6"]
 
+[project.urls]
+Repository = "https://github.com/VikramxD/VEnhancer-ComfyUI-Wrapper"
+
+[tool.comfy]
+DisplayName = "Video Upscaling Suite"
+requires-comfyui = ">=0.46.0"
+
+# ComfyUI loads this folder as it is; there is nothing to build or install.
 [tool.setuptools]
-packages = ["VEnhancer", "nodes"]
+packages = []
 
 [tool.ruff]
 line-length = 120
+target-version = "py310"
+extend-exclude = ["vsr/vendor/flashvsr_plus", "serving"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
