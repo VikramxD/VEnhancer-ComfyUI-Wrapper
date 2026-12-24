@@ -31,6 +31,9 @@ def gpus(pool: str, default: str) -> list[str]:
     return os.environ.get(f"VIDEOSERVE_GPU_{pool}", default).split(",")
 
 
+# One type, not a list: Modal takes a single one where it is chosen per call.
+SMALL_GPU = os.environ.get("VIDEOSERVE_GPU_SMALL", "A10")
+
 app = modal.App(NAME)
 weights = modal.Volume.from_name(f"{NAME}-weights", create_if_missing=True, version=2)
 data = modal.Volume.from_name(f"{NAME}-data", create_if_missing=True, version=2)
@@ -59,7 +62,7 @@ def settings() -> dict[str, str]:
     names = [
         "APP", "MAX_GPUS", "KEEP_WARM", "IDLE_SECONDS", "RETENTION_HOURS", "GPU_SNAPSHOT", "MAX_JOBS",
         "KEEP_API_WARM", "MAX_SOURCE_BYTES", "MAX_UPLOAD_BYTES",
-        "GPU_FLASHVSR", "GPU_RELAYVSR", "GPU_RECAVSR", "GPU_KANDINSKY", "GPU_SEEDVR2", "GPU_FRAMES", "GPU_FACES",
+        "GPU_FLASHVSR", "GPU_RELAYVSR", "GPU_RECAVSR", "GPU_KANDINSKY", "GPU_SEEDVR2", "GPU_FRAMES", "GPU_FACES", "GPU_SMALL",
         "RECAVSR_COMPILE",
     ]
     return {key: os.environ[key] for name in names if (key := f"VIDEOSERVE_{name}") in os.environ}
@@ -100,6 +103,7 @@ recavsr_image = finish(
         base("3.12").apt_install("build-essential").pip_install("torch==2.10.0", index_url=CU128).pip_install(
             *CORE, "triton>=3.6,<3.7", "diffusers==0.37.1", "einops==0.8.2", "av>=17,<19", "safetensors>=0.7",
             "opencv-python-headless>=4.13,<5",
+            "comfy-kitchen==0.2.45",  # int8 kernels, for recavsr-int8
         ),
         registry.RECAVSR_REPO, registry.RECAVSR_COMMIT, "/opt/recavsr",
     )
@@ -284,6 +288,14 @@ POOLS = {
     "frames": Frames, "faces": Faces,
 }
 
+
+def pool_for(model: str):
+    """The pool that runs a model. Smaller weights get the cheaper GPU."""
+    spec = registry.MODELS[model]
+    cls = POOLS[spec.worker]
+    return (cls.with_options(gpu=SMALL_GPU, max_containers=MAX_GPUS) if spec.small_gpu else cls)(model=model)
+
+
 # --- jobs ------------------------------------------------------------------------
 
 
@@ -310,7 +322,7 @@ def orchestrate(job_id: str) -> None:
     logging.basicConfig(level=logging.INFO)
 
     def execute(pool_name: str, tasks: list[dict]):
-        run = resize if pool_name == "cpu" else POOLS[pool_name](model=tasks[0]["model"]).run
+        run = resize if pool_name == "cpu" else pool_for(tasks[0]["model"]).run
         return run.starmap([(job_id, task) for task in tasks], order_outputs=False)
 
     with tempfile.TemporaryDirectory(prefix="job-") as scratch:

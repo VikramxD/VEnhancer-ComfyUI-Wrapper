@@ -32,6 +32,7 @@
 ## News
 
 - **December 2026:** [Kandinsky VSR 2.0](#kandinsky-vsr-20) and [ReCaVSR](docs/models.md#recavsr) join the API.
+- **December 2026:** [Smaller weights](docs/models.md#smaller-gpus) for 16 to 24 GB GPUs, in the nodes and the API.
 - **December 2026:** [New ComfyUI nodes](docs/comfyui.md) replace the old VEnhancer ones. One picker holds every upscaler.
 - **December 2026:** New [API for Modal](serving/README.md), with face restoration, frame interpolation and finishing.
 
@@ -140,6 +141,8 @@ The AI models also need a CUDA GPU and [some more setup](serving/README.md#run-o
 | **RIFE** | Frame rate | 240 fps | MIT |
 
 "Choose it for" follows each model's design and its authors' descriptions, not a comparison made here. [Choosing a model](docs/models.md) has download sizes, default GPUs and more detail.
+
+**Smaller GPU?** ReCaVSR, Kandinsky VSR 2.0 and SeedVR2 also come with 8-bit or 4-bit weights, and RelayVSR in ComfyUI always uses 8-bit ones. [Which to choose](docs/models.md#smaller-gpus)
 
 ### Kandinsky VSR 2.0
 

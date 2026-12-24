@@ -47,12 +47,12 @@ Picks the model. Connect its `upscaler` output to one of the two upscaling nodes
 
 | Model | Choose it for | Weights | Own settings |
 | --- | --- | --- | --- |
-| **SeedVR2** | Damaged or compressed footage | 3B, 7B or 7B sharp, each in int8 or fp16 | `color_correction`, `frames_per_chunk` |
+| **SeedVR2** | Damaged or compressed footage | 3B, 7B or 7B sharp, each in int8, fp16 or [nvfp4](#smaller-gpus) | `color_correction`, `frames_per_chunk` |
 | **RelayVSR** | Stable texture over long shots | 2x or 4x | `detail` |
 | **FlashVSR+** | Most videos | `turbo`, or `base`, which is slower and finer | `motion`, `color_correction` |
 | **Image upscaler** | A smaller GPU. One frame at a time | Real-ESRGAN, or any model in `models/upscale_models` | `deflicker` |
 | **Resize only** | Comparing, and trying out a workflow | none | none |
-| **Kandinsky VSR 2.0**, **ReCaVSR** | See [the model guide](models.md) | one | none. [Extra setup](#kandinsky-vsr-20-and-recavsr) |
+| **Kandinsky VSR 2.0**, **ReCaVSR** | See [the model guide](models.md) | `default`, or smaller: `Q8` for Kandinsky, `int8` for ReCaVSR | none. [Extra setup](#kandinsky-vsr-20-and-recavsr) |
 
 `download_missing` is on by default, and fetches weights that you do not have. When it is off, the node lists the links and where each file goes.
 
@@ -89,15 +89,33 @@ Restores faces over many frames together with VividFace. `strength` is 0.8 by de
 
 | Model | Folder in `ComfyUI/models` | Download |
 | --- | --- | --- |
-| SeedVR2 | `diffusion_models`, `vae` | 4.0 GB (3B int8) to 17.0 GB (7B fp16) |
+| SeedVR2 | `diffusion_models`, `vae` | 2.5 GB (3B nvfp4) to 17.0 GB (7B fp16) |
 | RelayVSR | `diffusion_models`, `vae` | 5.3 GB for each of 2x and 4x |
 | FlashVSR+ | `diffusion_models/flashvsr_plus` | 7.0 GB for `turbo` |
 | Real-ESRGAN | `upscale_models` | 67 MB |
 | RIFE, FILM | `frame_interpolation` | 23 to 69 MB |
 | VividFace | `videoserve/vividface` | 3.3 GB, plus 11 GB once |
 | Kandinsky VSR 2.0, ReCaVSR | `videoserve/kandinsky-vsr`, `videoserve/recavsr` | 17.5 GB, 10.8 GB |
+| Their smaller versions | `videoserve/kandinsky-vsr-q8`, `videoserve/recavsr-int8` | 12.3 GB, 6.5 GB |
 
 Weights that are already in these folders are used as they are.
+
+## Smaller GPUs
+
+Choose smaller weights in `variant`. The sizes below are the main model file, so leave room for the frames as well. None of these have been measured here.
+
+| Your GPU | Start with |
+| --- | --- |
+| RTX 50 series, 8 to 12 GB | SeedVR2 `3B nvfp4 (RTX 50)`, 2.0 GB |
+| Other cards, 8 to 12 GB | SeedVR2 `3B int8`, 3.5 GB, which is the default, or **Image upscaler** |
+| 16 GB | SeedVR2 `7B int8`, 8.3 GB, or `7B nvfp4 (RTX 50)`, 4.8 GB. RelayVSR is int8 already, 5.2 GB. ReCaVSR `int8`, 6.3 GB |
+| 24 GB | Kandinsky VSR 2.0 `Q8`, or FlashVSR+, whose authors report 4K on an RTX 4090 |
+
+- `nvfp4` stores weights in 4 bits, so it can lose a little detail. It also loads on older cards, but they have no fast kernels for it: use `int8` there.
+- `int8` is fast on NVIDIA cards from the RTX 20 series on.
+- If you run out of GPU memory, lower `frames_per_chunk` for SeedVR2 or ask for a smaller size.
+
+[What the publishers of these files measured](models.md#smaller-gpus)
 
 ## Kandinsky VSR 2.0 and ReCaVSR
 
