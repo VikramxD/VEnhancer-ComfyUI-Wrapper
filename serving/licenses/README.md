@@ -6,6 +6,9 @@ This repository contains no model weights. They are downloaded from their publis
 | --- | --- | --- | --- |
 | [FlashVSR+](https://github.com/OpenImagingLab/FlashVSR_Plus) | OpenImagingLab | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
 | [RelayVSR](https://github.com/kopperx/RelayVSR) | kopperx | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
+| [ReCaVSR](https://github.com/kopperx/ReCaVSR) | kopperx | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
+| [Wan2.2](https://github.com/Wan-Video/Wan2.2), which ReCaVSR is built on | Wan-AI | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
+| [Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) | kandinskylab | MIT | [Kandinsky-VSR-MIT.txt](Kandinsky-VSR-MIT.txt) |
 | [SeedVR2](https://huggingface.co/ByteDance-Seed/SeedVR2-3B), run with [ComfyUI-SeedVR2](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) | ByteDance Seed, numz | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
 | [VividFace](https://github.com/shulianz/VividFace) | Shulian Zhang and others | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
 | [Wan2.1](https://github.com/Wan-Video/Wan2.1) video encoder and text encoder, used by VividFace | Wan-AI | Apache-2.0 | [Apache-2.0.txt](Apache-2.0.txt) |
@@ -24,3 +27,14 @@ All of these licences allow commercial use. They cover the published code and we
 | GFPGAN | Its licence file includes NVIDIA's non-commercial terms for the StyleGAN2 parts |
 | PMRF | MIT, but built on DifFace weights under the non-commercial S-Lab licence. Also made for single images |
 | DVFace | Code and weights are not published yet |
+
+## Upscalers that were left out
+
+Checked in December 2026. Licences of new models change, so look again before you add one.
+
+| Model | Why |
+| --- | --- |
+| SwiftVR | Since October 2026 its weights are for research only, and the licence rules out APIs and hosted services |
+| Stream-STVSR | CC BY-NC-SA, non-commercial only |
+| VOVR | The weights are MIT, but the code has no licence |
+| LTX-2.5 restoration add-ons | Community licence behind a sign-up, with a paid licence above a revenue limit |

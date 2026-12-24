@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Callable, Iterator
@@ -48,5 +49,15 @@ def code_dir(name: str, default: str) -> str:
     """Where the pinned upstream checkout lives; set VIDEOSERVE_<NAME>_DIR to override."""
     path = os.environ.get(f"VIDEOSERVE_{name}_DIR", default)
     if not Path(path).is_dir():
-        raise RuntimeError(f"model code for {name} not found at {path}")
+        raise RuntimeError(f"model code for {name} not found at {path}; set VIDEOSERVE_{name}_DIR to its checkout")
     return path
+
+
+def link_files(files: dict[str, Path]) -> tempfile.TemporaryDirectory:
+    """A writable folder of links, for model code that wants everything in one place. Keep the result alive."""
+    folder = tempfile.TemporaryDirectory(prefix="videoserve-")
+    for name, target in files.items():
+        link = Path(folder.name) / name
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(Path(target).resolve())
+    return folder
