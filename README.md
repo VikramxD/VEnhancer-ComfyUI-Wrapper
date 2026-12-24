@@ -17,6 +17,10 @@
 
 </div>
 
+## Serving API
+
+[`serving/`](serving/README.md) is a separate package that runs current open-source upscalers (FlashVSR+, RelayVSR, SeedVR2, Real-ESRGAN), RIFE frame interpolation and finishing steps behind an HTTP API on [Modal](https://modal.com). It does not need ComfyUI.
+
 ## Features
 
 - 🎥 **High-Quality Video Enhancement**
