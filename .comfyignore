@@ -1,0 +1,4 @@
+# Not part of the node pack that `comfy node publish` uploads
+.claude/
+CLAUDE.md
+docs/agents/
