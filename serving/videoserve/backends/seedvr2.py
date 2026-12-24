@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 from itertools import islice
 
-from .base import Upscaler, code_dir
+from .base import Upscaler, code_dir, is_small_gpu
 
 OVERLAP = 3
 
@@ -17,7 +17,7 @@ OVERLAP = 3
 def batch_frames(pixels: int, low_memory: bool) -> int:
     """Frames denoised together, always 4n+1. More gives steadier video and needs more memory.
 
-    These are starting points for a 48 GB card, not measured limits.
+    These are starting points for a 48 GB card, not measured limits. Small cards use the low-memory sizes.
     """
     frames = 45 if pixels <= 1280 * 720 else 21 if pixels <= 1920 * 1088 else 13
     return max(5, (frames // 2 - 1) // 4 * 4 + 1) if low_memory else frames
@@ -40,8 +40,10 @@ class SeedVR2(Upscaler):
         self._args.model_dir = str(self.weights)
         # Caching needs an "offload" device. Naming the GPU itself keeps the models
         # resident, where the default would copy them to host memory after each batch.
+        # A small card needs that room for the frames.
         self._args.cache_dit = self._args.cache_vae = True
-        self._args.dit_offload_device = self._args.vae_offload_device = "0"
+        self._small = is_small_gpu(self.device)
+        self._args.dit_offload_device = self._args.vae_offload_device = "cpu" if self._small else "0"
         self._args.uniform_batch_size = True
         self._args.temporal_overlap = OVERLAP
 
@@ -50,10 +52,11 @@ class SeedVR2(Upscaler):
         import torch
 
         pixels = dst[0] * dst[1]
-        batch = batch_frames(pixels, self.low_memory)
+        frugal = self.low_memory or self._small
+        batch = batch_frames(pixels, frugal)
         args = self._args
         args.batch_size, args.seed, args.resolution = batch, options["seed"], min(dst)
-        args.vae_encode_tiled = args.vae_decode_tiled = self.low_memory or pixels > 1920 * 1088
+        args.vae_encode_tiled = args.vae_decode_tiled = frugal or pixels > 1920 * 1088
 
         step = batch - OVERLAP
         chunk = batch + step * 2  # three overlapping batches per call bounds host memory

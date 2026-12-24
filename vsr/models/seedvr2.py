@@ -21,6 +21,10 @@ WEIGHTS = {
     "7B fp16": ("seedvr2_7b_fp16", 16480583960),
     "7B sharp int8": ("seedvr2_7b_sharp_int8_convrot", 8334897976),
     "7B sharp fp16": ("seedvr2_7b_sharp_fp16", 16480583960),
+    # Four bits. ComfyUI has fast NVFP4 kernels only for RTX 50 and newer.
+    "3B nvfp4 (RTX 50)": ("seedvr2_3b_nvfp4", 1996687726),
+    "7B nvfp4 (RTX 50)": ("seedvr2_7b_nvfp4", 4759694792),
+    "7B sharp nvfp4 (RTX 50)": ("seedvr2_7b_sharp_nvfp4", 4759694792),
 }
 
 

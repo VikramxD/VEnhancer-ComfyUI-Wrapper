@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import math
 import sys
+from contextlib import contextmanager
 from itertools import islice
 from pathlib import Path
 
-from .base import Upscaler, code_dir, link_files
+from .base import Upscaler, code_dir, is_small_gpu, link_files
 
 TRAINED_FRAMES = 121  # five seconds at 24 fps
 OVERLAP = 8  # frames cross-faded between two windows
@@ -29,6 +30,36 @@ def pick_scale(src: tuple[int, int], dst: tuple[int, int]) -> float:
     return next((scale for scale in (2, 2.25) if needed <= scale * 1.01), 4)
 
 
+class TakeTurns:
+    """Keeps the networks in host memory and moves one to the GPU while its stage runs.
+
+    Upstream's stages call this through its ``OffloadHandle`` interface. The authors measured
+    such a handle at about half the speed and three quarters of the memory.
+    """
+
+    strategy = "module"
+
+    def __init__(self, device: str):
+        self._device, self._modules = device, {}
+
+    def register(self, name, module):
+        self._modules[name] = module.to("cpu")
+
+    def release(self, *names):
+        for name in names:
+            if name in self._modules:
+                self._modules[name].to("cpu")
+
+    @contextmanager
+    def use(self, *names, prefetch=None):
+        try:
+            for name in names:
+                self._modules[name].to(self._device)
+            yield
+        finally:
+            self.release(*names)
+
+
 class KandinskyVSR(Upscaler):
     def load(self) -> None:
         self.check_weights()
@@ -40,9 +71,11 @@ class KandinskyVSR(Upscaler):
         # Upstream writes a file next to the VAE weights, and the weights folder can be read-only.
         self._folder = link_files({w.filename: self.weights / w.filename for w in self.spec.weights})
         config = SRConfig(checkpoint_path=self._folder.name, nabla="flex", device=self.device)
-        self._pipe = load_sr_pipeline(config, self.device, force=True)
+        offload = TakeTurns(self.device) if is_small_gpu(self.device) else None
+        self._pipe = load_sr_pipeline(config, self.device, force=True, offload=offload)
         params = self._pipe.sr_params
-        warmup(self._pipe.dit, tuple(params.scale_factor[params.visual_size[0]]), self.device)
+        with self._pipe.offload.use("dit"):
+            warmup(self._pipe.dit, tuple(params.scale_factor[params.visual_size[0]]), self.device)
 
     def process(self, frames, count, src, dst, options, emit):
         import numpy as np

@@ -30,6 +30,7 @@ Everything specific to Modal is in `modal_app.py`. The `videoserve` package does
 | `kandinsky-vsr` | Detailed two-step diffusion for final renders, up to 4K. Slow. Trained on 24 fps footage | L40S, A100 40 GB | MIT |
 | `seedvr2-3b` | Damaged or heavily compressed footage, up to 2560x1440 pixels | L40S, A100 80 GB | Apache-2.0 |
 | `seedvr2-7b` | The larger SeedVR2, slowest and most expensive | L40S, A100 80 GB | Apache-2.0 |
+| `recavsr-int8`, `kandinsky-vsr-q8`, `seedvr2-3b-q8`, `seedvr2-7b-q4` | The models above with [smaller weights](../docs/models.md#smaller-gpus) | A10 | as above |
 | `realesrgan` | Per-frame GAN on a small GPU. Fine texture can flicker | A10, L4 | BSD-3-Clause |
 | `lanczos` | Plain resize without AI, for comparisons and tests | none | none needed |
 
@@ -135,6 +136,7 @@ Set these in the shell when you run `modal deploy`:
 | `VIDEOSERVE_MAX_JOBS` | 20 | Jobs that run at once. The rest wait in the queue |
 | `VIDEOSERVE_KEEP_API_WARM` | 0 | Set to 1 to avoid a cold start of the API itself |
 | `VIDEOSERVE_GPU_FLASHVSR`, `_RELAYVSR`, `_RECAVSR`, `_KANDINSKY`, `_SEEDVR2`, `_FRAMES`, `_FACES` | see above | GPU types in order of preference, such as `H100,L40S` |
+| `VIDEOSERVE_GPU_SMALL` | `A10` | GPU type for the models with smaller weights. One type, not a list |
 | `VIDEOSERVE_RECAVSR_COMPILE` | 0 | 1 compiles ReCaVSR. The first run in each container gets slower and later ones faster, so it suits long jobs |
 | `VIDEOSERVE_GPU_SNAPSHOT` | 0 | 1 turns on Modal's GPU memory snapshots (alpha) for faster cold starts. Untested here |
 | `VIDEOSERVE_RETENTION_HOURS` | 72 | When uploads and outputs are deleted |
@@ -172,4 +174,4 @@ pip install -e ".[api,modal,dev]" torch
 pytest
 ```
 
-Tests of the upstream adapters are skipped unless the `VIDEOSERVE_*_DIR` variables above point at the pinned checkouts and their packages are installed. For the face restoration comparisons, `VIDEOSERVE_DIFFSYNTH_DIR` is the `diffsynth` folder of the unpacked diffsynth 1.1.7 wheel and `VIDEOSERVE_YUNET` is the detector file.
+Tests of the upstream adapters are skipped unless the `VIDEOSERVE_*_DIR` variables above point at the pinned checkouts and their packages are installed. The test of `kandinsky-vsr-q8` also needs `cyclopts`, and the one of `recavsr-int8` needs `comfy-kitchen`. For the face restoration comparisons, `VIDEOSERVE_DIFFSYNTH_DIR` is the `diffsynth` folder of the unpacked diffsynth 1.1.7 wheel and `VIDEOSERVE_YUNET` is the detector file.

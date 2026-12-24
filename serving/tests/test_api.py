@@ -2,6 +2,7 @@
 
 import threading
 import time
+from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +10,7 @@ from fastapi.testclient import TestClient
 from videoserve import net, service
 from videoserve.api import create_app
 from videoserve.engine import Engine
-from videoserve.schemas import JobRequest
+from videoserve.schemas import JobRequest, UpscaleModel
 
 ALICE, BOB = "alice-key-0123456789abcdef", "bob-key-0123456789abcdefgh"
 URL_JOB = {"source": {"url": "https://example.com/a.mp4"}, "upscale": {"model": "lanczos", "scale": 2}}
@@ -195,6 +196,9 @@ def test_models_are_listed(world):
     client, *_ = world
     listed = {m["id"]: m for m in client(ALICE).get("/v1/models").json()}
     assert {"flashvsr-plus", "relayvsr", "seedvr2-3b", "seedvr2-7b", "realesrgan", "rife"} <= set(listed)
+    offered = set(get_args(UpscaleModel))
+    assert offered == {key for key, model in listed.items() if model["kind"] == "upscale"}
+    assert {listed[key]["variant_of"] for key in offered} - {None} <= offered
     assert all(m["licence"] and m["source"] for m in listed.values())
 
 

@@ -45,6 +45,18 @@ class Upscaler(ABC):
         """
 
 
+SMALL_GPU_BYTES = 30 * 1024**3
+
+
+def is_small_gpu(device: str) -> bool:
+    """Whether the models of a pipeline should take turns on this GPU: true for 24 GB cards and below."""
+    import torch
+
+    if not device.startswith("cuda"):
+        return False
+    return torch.cuda.get_device_properties(device).total_memory < SMALL_GPU_BYTES
+
+
 def code_dir(name: str, default: str) -> str:
     """Where the pinned upstream checkout lives; set VIDEOSERVE_<NAME>_DIR to override."""
     path = os.environ.get(f"VIDEOSERVE_{name}_DIR", default)

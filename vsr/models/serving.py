@@ -131,12 +131,22 @@ class Served(Engine):
         mm.soft_empty_cache()
 
 
-def _spec(entry) -> ModelSpec:
+def _spec(entry, smaller=()) -> ModelSpec:
+    """One picker entry for a model and the versions of it that have smaller weights."""
+    keys = {"default": entry.key, **{e.variant: e.key for e in smaller}}
     return ModelSpec(
         name=entry.title, summary=entry.good_for, licence=entry.licence, source=entry.source,
-        engine=lambda files, options: Served(files, options, entry.key),
-        variants=lambda: {"default": ()}, context=entry.warmup,
+        engine=lambda files, options: Served(files, options, keys[options["variant"]]),
+        variants=lambda: dict.fromkeys(keys, ()), context=entry.warmup,
     )
 
 
-SPECS = [_spec(e) for e in registry().MODELS.values() if e.kind == "upscale" and e.key not in RUN_BY_COMFYUI]
+def _specs() -> list[ModelSpec]:
+    models = registry().MODELS.values()
+    return [
+        _spec(entry, [e for e in models if e.variant_of == entry.key])
+        for entry in models if entry.kind == "upscale" and not entry.variant_of and entry.key not in RUN_BY_COMFYUI
+    ]
+
+
+SPECS = _specs()

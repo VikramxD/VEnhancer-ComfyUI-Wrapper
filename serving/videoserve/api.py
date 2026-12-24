@@ -66,7 +66,8 @@ def create_app(store: Store, files: Files, runner: Runner, api_keys: Iterable[st
         return [
             {
                 "id": m.key, "kind": m.kind, "title": m.title, "good_for": m.good_for, "licence": m.licence,
-                "source": m.source, "max_scale": m.max_scale if m.kind == "upscale" else None,
+                "source": m.source, "variant_of": m.variant_of or None,
+                "max_scale": m.max_scale if m.kind == "upscale" else None,
                 "max_output_pixels": m.max_output_pixels if m.kind == "upscale" else None,
             }
             for m in MODELS.values()

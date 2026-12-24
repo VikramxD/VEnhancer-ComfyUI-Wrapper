@@ -50,7 +50,7 @@ class Upscaler:
         if variant not in variants:
             raise ValueError(f"{spec.name} has no variant {variant!r}; choose one of {', '.join(variants)}")
         self.spec, self.variant = spec, variant
-        self._options = {**options, "download_missing": download}
+        self._options = {**options, "variant": variant, "download_missing": download}
         self._files = ensure(variants[variant], download)
         self._engine: Engine | None = None
 
