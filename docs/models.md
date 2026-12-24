@@ -48,6 +48,21 @@ A diffusion model for restoration, in two sizes. It processes a group of frames 
 
 A GAN that treats every frame as a separate picture, in tiles. It needs the least memory. Nothing ties one frame to the next, so fine texture such as grass or fabric can flicker.
 
+### Kandinsky VSR 2.0
+
+**In progress: it cannot be selected yet.** Its settings will be added here when the code lands.
+
+[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab was released on 26 November 2026 under the MIT licence, for code and weights. It upscales by 2x, 2.25x or 4x. The video is encoded, enlarged in latent space, refined in overlapping tiles and decoded. The [recommended weights](https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers) need two diffusion steps. The authors support clips of up to 15 seconds at 24 fps, and trained the model on 5-second clips.
+
+The authors published these timings for the **earlier VSR 1.0**, distilled to two steps, on one H100. They cover 121 frames at 768x512 and only the upscaling pass. They were not measured in this repository:
+
+| Scale | Output | Tiles | Time |
+| --- | --- | --- | --- |
+| 2x | 1536x1024 | 9 | 41 s |
+| 4x | 3072x2048 | 25 | 118 s |
+
+That is about 3 frames per second at 2x and 1 at 4x. The authors give no memory figure.
+
 ## Faces: VividFace
 
 Off unless you ask for it. It runs after upscaling, follows each face through the shot, and restores up to 81 frames together so that detail does not flicker.

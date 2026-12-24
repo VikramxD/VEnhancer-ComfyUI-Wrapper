@@ -109,6 +109,18 @@ The install steps, the node reference and example workflows will be added here w
 
 "Choose it for" follows each model's design and its authors' descriptions, not a comparison made here. [Choosing a model](docs/models.md) has download sizes, default GPUs and more detail.
 
+### Being added: 2026 models
+
+> [!NOTE]
+> These two are in progress and cannot be selected in the API or the nodes yet.
+
+| Model | What it adds | Scales | Licence |
+| --- | --- | --- | --- |
+| **[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr)** (November 2026) | The quality option: two diffusion steps over overlapping tiles, for clips up to 15 seconds | 2x, 2.25x, 4x | MIT |
+| **[ReCaVSR](https://github.com/kopperx/ReCaVSR)** (September 2026) | A fast streaming upscaler | To be confirmed | Apache-2.0 |
+
+Kandinsky VSR trades speed for quality. [The authors' own timings](docs/models.md#kandinsky-vsr-20) are in the model guide.
+
 ## Results
 
 There are no sample clips or measurements yet, because no model has run on a GPU here. [Results](docs/results.md) says what will be published and how to measure it.
@@ -128,6 +140,7 @@ Do not add output that did not come from this repository.
 | Model adapters | Tested on CPU with stub networks or random weights |
 | Real weights, GPU speed, memory use, quality | **Not tested yet** |
 | Modal images and deployment | **Not tested yet** |
+| Kandinsky VSR 2.0 and ReCaVSR | Being added |
 | ComfyUI nodes | Being rebuilt |
 
 ## Documentation
@@ -154,6 +167,6 @@ The models keep their own licences, listed with credits in [serving/licenses](se
 
 ## Credits
 
-This project builds on the work of the authors of [FlashVSR+](https://github.com/OpenImagingLab/FlashVSR_Plus), [RelayVSR](https://github.com/kopperx/RelayVSR), [SeedVR2](https://huggingface.co/ByteDance-Seed/SeedVR2-3B), [ComfyUI-SeedVR2](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler), [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), [VividFace](https://github.com/shulianz/VividFace), [Wan2.1](https://github.com/Wan-Video/Wan2.1) and [RIFE](https://github.com/hzwer/Practical-RIFE). If you publish research that uses a model, cite its authors.
+This project builds on the work of the authors of [FlashVSR+](https://github.com/OpenImagingLab/FlashVSR_Plus), [RelayVSR](https://github.com/kopperx/RelayVSR), [SeedVR2](https://huggingface.co/ByteDance-Seed/SeedVR2-3B), [Kandinsky VSR](https://github.com/kandinskylab/kandinsky-video-sr), [ComfyUI-SeedVR2](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler), [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), [VividFace](https://github.com/shulianz/VividFace), [Wan2.1](https://github.com/Wan-Video/Wan2.1) and [RIFE](https://github.com/hzwer/Practical-RIFE). If you publish research that uses a model, cite its authors.
 
 It started as a wrapper for [VEnhancer](https://github.com/Vchitect/VEnhancer) by Jingwen He and others ([paper](https://arxiv.org/abs/2407.07667)), which gave it its name.
