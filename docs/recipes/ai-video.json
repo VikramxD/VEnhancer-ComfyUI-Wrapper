@@ -1,0 +1,21 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "upscale": {
+    "model": "flashvsr-plus",
+    "scale": 2
+  },
+  "interpolate": {
+    "factor": 2
+  },
+  "finish": {
+    "deband": true,
+    "grain": 3
+  },
+  "output": {
+    "codec": "h265",
+    "quality": "high",
+    "bit_depth": 10
+  }
+}

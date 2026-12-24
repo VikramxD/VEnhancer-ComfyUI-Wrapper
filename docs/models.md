@@ -1,0 +1,65 @@
+# Choosing a model
+
+Start with `flashvsr-plus`, the default. Change model when you have a reason to:
+
+| Your footage or goal | Try |
+| --- | --- |
+| Most videos, including AI-generated clips | `flashvsr-plus` |
+| Fast motion that loses detail | `flashvsr-plus` with `"motion": "high"`, which is slower |
+| Long shots where texture must stay the same | `relayvsr` |
+| Damaged, old or heavily compressed video | `seedvr2-3b`, then `seedvr2-7b` if 3B is not enough |
+| A small GPU, or a simple and predictable result | `realesrgan` |
+| Checking the pipeline, or a baseline to compare with | `lanczos` |
+
+This advice follows how the models are built and what their authors say. They have not been compared in this repository yet. Run a short clip through two of them before you commit to a long job.
+
+## What each model needs
+
+| Model | Download | Largest output | Default GPUs on Modal | Licence |
+| --- | --- | --- | --- | --- |
+| `flashvsr-plus` | 7.0 GB | 8.4 megapixels | L40S, A100 40 GB | Apache-2.0 |
+| `relayvsr` | 10.2 GB | 8.4 megapixels | L40S, A100 40 GB | Apache-2.0 |
+| `seedvr2-3b` | 7.3 GB | 3.7 megapixels | L40S, A100 80 GB | Apache-2.0 |
+| `seedvr2-7b` | 17.0 GB | 3.7 megapixels | L40S, A100 80 GB | Apache-2.0 |
+| `realesrgan` | 0.07 GB | 8.4 megapixels | A10, L4 | BSD-3-Clause |
+| `vividface` | 3.3 GB, plus 11 GB once | same as its input | A10, L4 | Apache-2.0 |
+| `rife` | 0.02 GB | same as its input | A10, L4 | MIT |
+
+- 8.4 megapixels fits 3840x2160, and 3.7 fits 2560x1440. The limit counts pixels, so vertical video works too.
+- Every upscaler goes up to 4x. A job that asks for more is refused with the largest size that fits.
+- The default GPUs are estimates. [Change them](../serving/README.md#settings) once you have measured.
+- `vividface` downloads an 11 GB text encoder once, keeps one small file made from it, and discards the rest.
+
+## Upscalers
+
+### FlashVSR+
+
+Restores video in a single diffusion step and processes it as a stream, so memory does not grow with the length of the clip. This project uses the Turbo variant. On GPUs with 40 GB or more, the whole model stays in GPU memory. On smaller ones, parts move to host memory between steps.
+
+### RelayVSR
+
+A large model restores keyframes and a small one carries their detail to the frames between. It always computes 4x and then resizes to the size you asked for, so asking for 2x does not make it cheaper. If 4x would be larger than 4K, the input is made smaller first.
+
+### SeedVR2
+
+A diffusion model for restoration, in two sizes. It processes a group of frames at once, and the group gets smaller as the output gets larger. The group sizes are starting points for a 48 GB card and have not been measured.
+
+### Real-ESRGAN
+
+A GAN that treats every frame as a separate picture, in tiles. It needs the least memory. Nothing ties one frame to the next, so fine texture such as grass or fabric can flicker.
+
+## Faces: VividFace
+
+Off unless you ask for it. It runs after upscaling, follows each face through the shot, and restores up to 81 frames together so that detail does not flicker.
+
+- `strength` is 0.7 by default. 1 replaces the face, and lower values keep more of the original.
+- Faces whose crop is smaller than 64 pixels are left alone, and so are all but the 12 largest in a segment.
+- The result can differ from the real person. Tell your users.
+
+## Frame rate: RIFE 4.25
+
+Give a target `fps` or a whole-number `factor`. The target must be at least the frame rate of the source, and at most 240. Frames are never blended across a shot cut.
+
+## Models that were left out
+
+VEnhancer has no licence file, so the API does not include it. Several face models allow only non-commercial use. [The list and the reasons](../serving/licenses/README.md#face-models-that-were-left-out)

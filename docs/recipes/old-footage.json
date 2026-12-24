@@ -1,0 +1,19 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "prepare": {
+    "deinterlace": true
+  },
+  "upscale": {
+    "model": "seedvr2-3b",
+    "height": 1080
+  },
+  "finish": {
+    "grain": 4
+  },
+  "output": {
+    "codec": "h264",
+    "quality": "high"
+  }
+}
