@@ -1,0 +1,19 @@
+"""Model adapters. Each module imports its model code only inside ``load``."""
+
+from __future__ import annotations
+
+from importlib import import_module
+
+_CLASSES = {
+    "flashvsr-plus": ("flashvsr_plus", "FlashVSRPlus"),
+    "relayvsr": ("relayvsr", "RelayVSR"),
+    "seedvr2-3b": ("seedvr2", "SeedVR2"),
+    "seedvr2-7b": ("seedvr2", "SeedVR2"),
+    "realesrgan": ("realesrgan", "RealESRGAN"),
+    "rife": ("rife", "RIFE"),
+}
+
+
+def create(model: str, weights_root):
+    module, name = _CLASSES[model]
+    return getattr(import_module(f"{__name__}.{module}"), name)(model, weights_root)
