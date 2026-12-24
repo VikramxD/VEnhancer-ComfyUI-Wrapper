@@ -6,6 +6,8 @@ Start with `flashvsr-plus`, the default. Change model when you have a reason to:
 | --- | --- |
 | Most videos, including AI-generated clips | `flashvsr-plus` |
 | Fast motion that loses detail | `flashvsr-plus` with `"motion": "high"`, which is slower |
+| Speed matters most | `recavsr` |
+| A final render where detail matters more than time | `kandinsky-vsr` |
 | Long shots where texture must stay the same | `relayvsr` |
 | Damaged, old or heavily compressed video | `seedvr2-3b`, then `seedvr2-7b` if 3B is not enough |
 | A small GPU, or a simple and predictable result | `realesrgan` |
@@ -19,6 +21,8 @@ This advice follows how the models are built and what their authors say. They ha
 | --- | --- | --- | --- | --- |
 | `flashvsr-plus` | 7.0 GB | 8.4 megapixels | L40S, A100 40 GB | Apache-2.0 |
 | `relayvsr` | 10.2 GB | 8.4 megapixels | L40S, A100 40 GB | Apache-2.0 |
+| `recavsr` | 10.8 GB | 8.4 megapixels | L40S, A100 40 GB | Apache-2.0 |
+| `kandinsky-vsr` | 17.5 GB | 8.4 megapixels | L40S, A100 40 GB | MIT |
 | `seedvr2-3b` | 7.3 GB | 3.7 megapixels | L40S, A100 80 GB | Apache-2.0 |
 | `seedvr2-7b` | 17.0 GB | 3.7 megapixels | L40S, A100 80 GB | Apache-2.0 |
 | `realesrgan` | 0.07 GB | 8.4 megapixels | A10, L4 | BSD-3-Clause |
@@ -40,6 +44,12 @@ Restores video in a single diffusion step and processes it as a stream, so memor
 
 A large model restores keyframes and a small one carries their detail to the frames between. It always computes 4x and then resizes to the size you asked for, so asking for 2x does not make it cheaper. If 4x would be larger than 4K, the input is made smaller first.
 
+### ReCaVSR
+
+A streaming model that takes one diffusion step for every eight frames and remembers earlier ones, so memory does not grow with the length of the clip. It works at exactly the size you ask for, from 1x to 4x. [ReCaVSR](https://github.com/kopperx/ReCaVSR) was released in September 2026.
+
+Its authors report 21 frames per second and 14.1 GiB of GPU memory at 1080p on an A100, with compiling turned on. **This was not measured here**, and compiling is off by default because it makes the first run slow. For long jobs, turn it on with `VIDEOSERVE_RECAVSR_COMPILE=1` when you deploy.
+
 ### SeedVR2
 
 A diffusion model for restoration, in two sizes. It processes a group of frames at once, and the group gets smaller as the output gets larger. The group sizes are starting points for a 48 GB card and have not been measured.
@@ -50,11 +60,9 @@ A GAN that treats every frame as a separate picture, in tiles. It needs the leas
 
 ### Kandinsky VSR 2.0
 
-**In progress: it cannot be selected yet.** Its settings will be added here when the code lands. Until then, the authors offer [their own ComfyUI nodes](https://github.com/kandinskylab/kandinsky-video-sr#comfyui).
+[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab was released on 26 November 2026 under the MIT licence. The model itself upscales by 2x, 2.25x or 4x. You can ask for any size from 1x to 4x: the API uses the smallest of the three that is large enough, and then resizes. The video is encoded and split into overlapping tiles. Each tile is enlarged in latent space, refined in two diffusion steps and decoded, and the tiles are blended together. It was trained on 5-second clips at 24 fps, so the API runs longer footage in windows of up to 121 frames and cross-fades them.
 
-[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab was released on 26 November 2026 under the MIT licence. It upscales by 2x, 2.25x or 4x. The video is encoded and split into overlapping tiles. Each tile is enlarged in latent space, refined in two diffusion steps and decoded, and the tiles are blended together. The authors support clips of up to 15 seconds at 24 fps, and trained the model on 5-second clips.
-
-The authors published these figures for one H100 with 80 GB, upscaling 121 frames from 864x480 to 1728x960 (2x) and 3456x1920 (4x). **They were not measured in this repository:**
+The authors published these figures for one H100 with 80 GB, upscaling 121 frames from 864x480 to 1728x960 (2x) and 3456x1920 (4x). **They were not measured in this repository**, and they use a faster attention backend than the image here installs:
 
 | Weights | Peak GPU memory | First run, 2x / 4x | Next runs, 2x / 4x |
 | --- | --- | --- | --- |
@@ -62,7 +70,7 @@ The authors published these figures for one H100 with 80 GB, upscaling 121 frame
 | GGUF Q8_0 | 21.9 GiB | 120 / 210 s | 37.4 / 124.4 s |
 | GGUF Q8_0 with offload | 16.3 GiB | 179 / 377 s | 88.2 / 286.8 s |
 
-The first run includes loading the model. Source: the [Required Resources](https://github.com/kandinskylab/kandinsky-video-sr#required-resources) section of the project's README, read on 24 December 2026.
+This project uses the full weights. The first run includes loading the model. Source: the [Required Resources](https://github.com/kandinskylab/kandinsky-video-sr#required-resources) section of the project's README, read on 24 December 2026.
 
 ## Faces: VividFace
 

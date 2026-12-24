@@ -6,6 +6,7 @@ Each recipe is a complete job in [recipes/](recipes). The settings are starting 
 | --- | --- | --- |
 | [check-setup.json](recipes/check-setup.json) | A first test without a GPU | Plain 2x resize |
 | [web-4k.json](recipes/web-4k.json) | 1080p or 1440p video for the web | FlashVSR+ to 2160p, light sharpening, web loudness, H.265 |
+| [kandinsky-final.json](recipes/kandinsky-final.json) | A final render of a short clip | 2x with Kandinsky VSR 2.0, H.265 in high quality |
 | [old-footage.json](recipes/old-footage.json) | Interlaced tape or DVD | Deinterlace, SeedVR2 3B to 1080p, a little grain |
 | [ai-video.json](recipes/ai-video.json) | Clips from a video generator | 2x with FlashVSR+, double the frame rate, deband, grain |
 | [talking-head.json](recipes/talking-head.json) | Interviews and webcam recordings | Light denoise, 2x, face restoration, web loudness |

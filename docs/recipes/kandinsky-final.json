@@ -1,0 +1,14 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "upscale": {
+    "model": "kandinsky-vsr",
+    "scale": 2
+  },
+  "output": {
+    "codec": "h265",
+    "quality": "high",
+    "bit_depth": 10
+  }
+}

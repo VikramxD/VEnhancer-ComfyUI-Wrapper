@@ -30,9 +30,9 @@
 
 ## News
 
-- **December 2026:** [Kandinsky VSR 2.0](#kandinsky-vsr-20) and ReCaVSR are being added.
+- **December 2026:** [Kandinsky VSR 2.0](#kandinsky-vsr-20) and [ReCaVSR](docs/models.md#recavsr) join the API.
 - **December 2026:** The ComfyUI nodes are being rebuilt for current ComfyUI.
-- **December 2026:** New [API for Modal](serving/README.md), with four upscalers, face restoration and frame interpolation.
+- **December 2026:** New [API for Modal](serving/README.md), with face restoration, frame interpolation and finishing.
 
 ## What it does
 
@@ -45,7 +45,7 @@ One job can use any of these steps, in this order. Leave out the ones you do not
 | Step | What you can do | With |
 | --- | --- | --- |
 | **Prepare** | Deinterlace, denoise, stabilise, convert HDR to SDR | FFmpeg |
-| **Upscale** | Up to 4x, and up to 4K depending on the model | FlashVSR+, RelayVSR, SeedVR2, Real-ESRGAN |
+| **Upscale** | Up to 4x, and up to 4K depending on the model | FlashVSR+, ReCaVSR, RelayVSR, Kandinsky VSR 2.0, SeedVR2, Real-ESRGAN |
 | **Faces** | Follow each face through a shot and restore many frames together | VividFace |
 | **Frame rate** | Go up to 240 fps, without blending across shot cuts | RIFE 4.25 |
 | **Finish** | Deband, sharpen, apply a LUT, add grain, set loudness | FFmpeg |
@@ -113,6 +113,8 @@ The install steps, the node reference and example workflows will be added here w
 | Model | Choose it for | Limit | Licence |
 | --- | --- | --- | --- |
 | **FlashVSR+** (default) | Most videos. One diffusion step, made for streaming | 4K | Apache-2.0 |
+| **ReCaVSR** (new) | Speed. Works at exactly the size you ask for | 4K | Apache-2.0 |
+| **Kandinsky VSR 2.0** (new) | Final renders where detail matters more than time | 4K | MIT |
 | **RelayVSR** | Stable texture over long shots | 4K | Apache-2.0 |
 | **SeedVR2 3B** and **7B** | Damaged or heavily compressed footage | 2560x1440 | Apache-2.0 |
 | **Real-ESRGAN** | A smaller GPU. Works frame by frame, so fine texture can flicker | 4K | BSD-3-Clause |
@@ -123,18 +125,26 @@ The install steps, the node reference and example workflows will be added here w
 
 ### Kandinsky VSR 2.0
 
-> [!NOTE]
-> In progress: it cannot be selected in the API or the nodes of this repository yet.
+[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab, released in November 2026, is the **quality option**. It refines the video in overlapping tiles, with two diffusion steps per tile. To use it, download its weights and name it in the job:
 
-[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab is the coming **quality option**. It refines the video in overlapping tiles with two diffusion steps per tile.
+```bash
+modal run modal_app.py::download --models kandinsky-vsr
+```
 
-| Released | Scales | Clip length | Licence | Authors' peak GPU memory | Authors' time for 5 seconds of video |
-| --- | --- | --- | --- | --- | --- |
-| November 2026 | 2x, 2.25x, 4x | Up to 15 seconds | MIT | 25.8 GiB | 38 s at 2x, 123 s at 4x |
+```json
+{
+  "source": {"url": "https://example.com/input.mp4"},
+  "upscale": {"model": "kandinsky-vsr", "scale": 2}
+}
+```
 
-The authors measured these figures on an H100, from 864x480. They have not been checked here. [More detail](docs/models.md#kandinsky-vsr-20)
+| | Kandinsky Lab's own figures |
+| --- | --- |
+| Time for 5 seconds of video, 2x | 38 s |
+| Time for 5 seconds of video, 4x | 123 s |
+| Peak GPU memory | 25.8 GiB |
 
-Also being added: [ReCaVSR](https://github.com/kopperx/ReCaVSR) (September 2026, Apache-2.0), a fast streaming upscaler.
+These were measured by its authors on an H100, from 864x480, with a faster attention backend than this project installs. They have not been checked here, so expect different times. [More detail](docs/models.md#kandinsky-vsr-20)
 
 ## Results
 
@@ -155,7 +165,6 @@ Do not add output that did not come from this repository.
 | Model adapters | Tested on CPU with stub networks or random weights |
 | Real weights, GPU speed, memory use, quality | **Not tested yet** |
 | Modal images and deployment | **Not tested yet** |
-| Kandinsky VSR 2.0 and ReCaVSR | Being added |
 | ComfyUI nodes | Being rebuilt |
 
 ## Documentation
@@ -182,6 +191,6 @@ The models keep their own licences, listed with credits in [serving/licenses](se
 
 ## Credits
 
-This project builds on the work of the authors of [FlashVSR+](https://github.com/OpenImagingLab/FlashVSR_Plus), [RelayVSR](https://github.com/kopperx/RelayVSR), [SeedVR2](https://huggingface.co/ByteDance-Seed/SeedVR2-3B), [Kandinsky VSR](https://github.com/kandinskylab/kandinsky-video-sr), [ComfyUI-SeedVR2](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler), [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), [VividFace](https://github.com/shulianz/VividFace), [Wan2.1](https://github.com/Wan-Video/Wan2.1) and [RIFE](https://github.com/hzwer/Practical-RIFE). If you publish research that uses a model, cite its authors.
+This project builds on the work of the authors of [FlashVSR+](https://github.com/OpenImagingLab/FlashVSR_Plus), [RelayVSR](https://github.com/kopperx/RelayVSR), [ReCaVSR](https://github.com/kopperx/ReCaVSR), [SeedVR2](https://huggingface.co/ByteDance-Seed/SeedVR2-3B), [Kandinsky VSR](https://github.com/kandinskylab/kandinsky-video-sr), [ComfyUI-SeedVR2](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler), [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), [VividFace](https://github.com/shulianz/VividFace), [Wan2.1](https://github.com/Wan-Video/Wan2.1) and [RIFE](https://github.com/hzwer/Practical-RIFE). If you publish research that uses a model, cite its authors.
 
 It started as a wrapper for [VEnhancer](https://github.com/Vchitect/VEnhancer) by Jingwen He and others ([paper](https://arxiv.org/abs/2407.07667)), which gave it its name.
