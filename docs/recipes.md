@@ -1,6 +1,6 @@
 # Recipes
 
-Each recipe is a complete job in [recipes/](recipes). The settings are starting points based on what each step does. They have not been tuned on real footage yet, so try a short clip first.
+Each recipe is a complete API job in [recipes/](recipes). For ComfyUI, use the [example workflows](comfyui.md#start-with-a-workflow). The settings are starting points based on what each step does. They have not been tuned on real footage yet, so try a short clip first.
 
 | Recipe | For | What it does |
 | --- | --- | --- |

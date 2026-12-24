@@ -1,6 +1,11 @@
 # Architecture
 
-The code that processes video is in the `videoserve` package, in [serving/](../serving). It does not know about Modal or ComfyUI, so both can use it.
+The project has two parts:
+
+- **The API** in [serving/](../serving). Its `videoserve` package processes the video and does not know about Modal or ComfyUI.
+- **The ComfyUI nodes** in [vsr/](../vsr). SeedVR2 and RelayVSR run through ComfyUI's own implementation, and FlashVSR+ through a copy of its code. Face restoration, Kandinsky VSR 2.0 and ReCaVSR use the adapters of `videoserve`. A model that is added to its registry also appears in the nodes.
+
+The rest of this page is about the API.
 
 | Part | Role |
 | --- | --- |

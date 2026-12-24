@@ -1,6 +1,8 @@
 # Choosing a model
 
-Start with `flashvsr-plus`, the default. Change model when you have a reason to:
+The names here are those of the API. The [ComfyUI nodes](comfyui.md#load-video-upscaler) offer the same models, some with other weights and settings.
+
+Start with `flashvsr-plus`, the default in the API. Change model when you have a reason to:
 
 | Your footage or goal | Try |
 | --- | --- |
@@ -16,6 +18,8 @@ Start with `flashvsr-plus`, the default. Change model when you have a reason to:
 This advice follows how the models are built and what their authors say. They have not been compared in this repository yet. Run a short clip through two of them before you commit to a long job.
 
 ## What each model needs
+
+This table is for the API. For ComfyUI, see [where the weights go](comfyui.md#where-the-weights-go).
 
 | Model | Download | Largest output | Default GPUs on Modal | Licence |
 | --- | --- | --- | --- | --- |
@@ -86,4 +90,4 @@ Give a target `fps` or a whole-number `factor`. The target must be at least the 
 
 ## Models that were left out
 
-VEnhancer has no licence file, so the API does not include it. Several face models allow only non-commercial use. [The list and the reasons](../serving/licenses/README.md#face-models-that-were-left-out)
+VEnhancer has no licence file, so it is not included. Several face models allow only non-commercial use. [The list and the reasons](../serving/licenses/README.md#face-models-that-were-left-out)

@@ -19,6 +19,7 @@
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#models"><b>Models</b></a> ·
+  <a href="docs/comfyui.md"><b>Nodes</b></a> ·
   <a href="docs/recipes.md"><b>Recipes</b></a> ·
   <a href="serving/README.md"><b>API guide</b></a> ·
   <a href="docs/architecture.md"><b>Architecture</b></a> ·
@@ -26,12 +27,12 @@
 </p>
 
 > [!IMPORTANT]
-> **Early release.** The API and its pipeline pass their tests on CPU, with stand-ins for the AI models. No model has been run on a GPU from this repository yet, and the API has not been deployed yet. See [what has been checked](#project-status).
+> **Early release.** The nodes and the API pass their tests on CPU, with stand-ins for the AI models. No model has been run on a GPU from this repository yet, and the API has not been deployed yet. See [what has been checked](#project-status).
 
 ## News
 
 - **December 2026:** [Kandinsky VSR 2.0](#kandinsky-vsr-20) and [ReCaVSR](docs/models.md#recavsr) join the API.
-- **December 2026:** The ComfyUI nodes are being rebuilt for current ComfyUI.
+- **December 2026:** [New ComfyUI nodes](docs/comfyui.md) replace the old VEnhancer ones. One picker holds every upscaler.
 - **December 2026:** New [API for Modal](serving/README.md), with face restoration, frame interpolation and finishing.
 
 ## What it does
@@ -40,20 +41,44 @@
   <img src="docs/assets/pipeline.svg" alt="The steps of a job: prepare, upscale, faces, frame rate, finish, export" width="100%">
 </p>
 
-One job can use any of these steps, in this order. Leave out the ones you do not need.
+The API runs any of these steps in one job, in this order. The ComfyUI nodes cover upscaling, faces, frame rate and finishing.
 
 | Step | What you can do | With |
 | --- | --- | --- |
 | **Prepare** | Deinterlace, denoise, stabilise, convert HDR to SDR | FFmpeg |
 | **Upscale** | Up to 4x, and up to 4K depending on the model | FlashVSR+, ReCaVSR, RelayVSR, Kandinsky VSR 2.0, SeedVR2, Real-ESRGAN |
 | **Faces** | Follow each face through a shot and restore many frames together | VividFace |
-| **Frame rate** | Go up to 240 fps, without blending across shot cuts | RIFE 4.25 |
+| **Frame rate** | Go up to 240 fps, without blending across shot cuts | RIFE, and FILM in ComfyUI |
 | **Finish** | Deband, sharpen, apply a LUT, add grain, set loudness | FFmpeg |
 | **Export** | H.264, H.265, AV1 or ProRes, in 8 or 10 bits | FFmpeg |
 
 On Modal, a long video is split at shot cuts and its segments run in parallel on separate GPUs, which shut down when there is no work. [How it works](docs/architecture.md)
 
 ## Quick start
+
+### ComfyUI
+
+You need ComfyUI 0.46 or newer. In your ComfyUI folder, with its Python environment active:
+
+```bash
+cd custom_nodes
+git clone https://github.com/VikramxD/VEnhancer-ComfyUI-Wrapper
+cd VEnhancer-ComfyUI-Wrapper
+python -m pip install -r requirements.txt
+```
+
+Restart ComfyUI, open **Templates**, and pick **Upscale a video** from this node pack. Missing weights are downloaded on the first run.
+
+| Node | What it does |
+| --- | --- |
+| **Load Video Upscaler** | Picks the model: SeedVR2, RelayVSR, FlashVSR+, Real-ESRGAN or your own image upscaler |
+| **Upscale Video** | Upscales a video of any length and keeps its sound |
+| **Upscale Video Frames** | The same for a short clip that is already split into images |
+| **Change Video Frame Rate** | Adds frames with RIFE or FILM |
+| **Restore Video Faces** | Restores faces with VividFace. Experimental, needs extra packages |
+| **Finish Video Frames** | Matches colours to the source, sharpens and adds grain |
+
+[Every node, setting and model folder](docs/comfyui.md) · [Example workflows](example_workflows)
 
 ### Your own API on Modal
 
@@ -101,31 +126,24 @@ The AI models also need a CUDA GPU and [some more setup](serving/README.md#run-o
 
 </details>
 
-### ComfyUI
-
-> [!WARNING]
-> The nodes are being rebuilt for current ComfyUI. The ones in the repository today support only VEnhancer, and their pinned packages conflict with current ComfyUI, so do not install them into a working setup.
-
-The install steps, the node reference and example workflows will be added here with the new nodes.
-
 ## Models
 
-| Model | Choose it for | Limit | Licence |
+| Model | Choose it for | Limit in the API | Licence |
 | --- | --- | --- | --- |
-| **FlashVSR+** (default) | Most videos. One diffusion step, made for streaming | 4K | Apache-2.0 |
+| **FlashVSR+** (API default) | Most videos. One diffusion step, made for streaming | 4K | Apache-2.0 |
 | **ReCaVSR** (new) | Speed. Works at exactly the size you ask for | 4K | Apache-2.0 |
 | **Kandinsky VSR 2.0** (new) | Final renders where detail matters more than time | 4K | MIT |
 | **RelayVSR** | Stable texture over long shots | 4K | Apache-2.0 |
 | **SeedVR2 3B** and **7B** | Damaged or heavily compressed footage | 2560x1440 | Apache-2.0 |
 | **Real-ESRGAN** | A smaller GPU. Works frame by frame, so fine texture can flicker | 4K | BSD-3-Clause |
 | **VividFace** | Faces, after upscaling | 12 faces per segment | Apache-2.0 |
-| **RIFE 4.25** | Frame rate | 240 fps | MIT |
+| **RIFE** | Frame rate | 240 fps | MIT |
 
 "Choose it for" follows each model's design and its authors' descriptions, not a comparison made here. [Choosing a model](docs/models.md) has download sizes, default GPUs and more detail.
 
 ### Kandinsky VSR 2.0
 
-[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab, released in November 2026, is the **quality option**. It refines the video in overlapping tiles, with two diffusion steps per tile. To use it, download its weights and name it in the job:
+[Kandinsky VSR 2.0](https://github.com/kandinskylab/kandinsky-video-sr) by Kandinsky Lab, released in November 2026, is the **quality option**. It refines the video in overlapping tiles, with two diffusion steps per tile. To use it in the API, download its weights and name it in the job:
 
 ```bash
 modal run modal_app.py::download --models kandinsky-vsr
@@ -144,7 +162,7 @@ modal run modal_app.py::download --models kandinsky-vsr
 | Time for 5 seconds of video, 4x | 123 s |
 | Peak GPU memory | 25.8 GiB |
 
-These were measured by its authors on an H100, from 864x480, with a faster attention backend than this project installs. They have not been checked here, so expect different times. [More detail](docs/models.md#kandinsky-vsr-20)
+These were measured by its authors on an H100, from 864x480, with a faster attention backend than this project installs. They have not been checked here, so expect different times. It is also in the ComfyUI picker, but needs [extra setup](docs/comfyui.md#kandinsky-vsr-20-and-recavsr) there. [More detail](docs/models.md#kandinsky-vsr-20)
 
 ## Results
 
@@ -165,12 +183,13 @@ Do not add output that did not come from this repository.
 | Model adapters | Tested on CPU with stub networks or random weights |
 | Real weights, GPU speed, memory use, quality | **Not tested yet** |
 | Modal images and deployment | **Not tested yet** |
-| ComfyUI nodes | Being rebuilt |
+| ComfyUI nodes | Tested inside ComfyUI on CPU, with tiny or placeholder weights |
 
 ## Documentation
 
 | Page | For |
 | --- | --- |
+| [ComfyUI nodes](docs/comfyui.md) | Installing, every node and setting, where weights go |
 | [API guide](serving/README.md) | Deploying to Modal, every route and setting, cost |
 | [Choosing a model](docs/models.md) | Which model to use, and what each one needs |
 | [Recipes](docs/recipes.md) | Ready-made jobs for old footage, AI video, faces, masters and more |
@@ -185,9 +204,9 @@ These models invent plausible detail. A restored face can differ from the real p
 
 ## Licence
 
-The code of this repository is under the [MIT licence](LICENSE).
+The code of this repository is under the [MIT licence](LICENSE), except the FlashVSR+ code in `vsr/vendor/flashvsr_plus`, which is Apache-2.0 and has its own [licence file](vsr/vendor/flashvsr_plus/LICENSE).
 
-The models keep their own licences, listed with credits in [serving/licenses](serving/licenses/README.md). All the models in the API allow commercial use. No weights are stored in this repository. The MIT licence does not cover the linked VEnhancer code, which has no licence file.
+The models keep their own licences, listed with credits in [serving/licenses](serving/licenses/README.md). They all allow commercial use. Check the licence of any model that you add yourself. No weights are stored in this repository.
 
 ## Credits
 
