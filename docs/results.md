@@ -1,6 +1,6 @@
 # Results
 
-**Nothing has been measured yet.** This page says what will be published and how to measure it, so that the first real numbers can be compared.
+**No model has been measured yet.** This page says what will be published and how to measure it, so that the first real numbers can be compared. The only timings so far are for the [CPU kernel](#kernels).
 
 ## What will go here
 
@@ -24,3 +24,22 @@
 - Note the commit, the GPU type and any setting that you changed.
 
 Share your numbers in an [issue](https://github.com/VikramxD/VEnhancer-ComfyUI-Wrapper/issues), also when they are bad.
+
+## Kernels
+
+**Finish Video Frames** with colour matching, sharpening and grain, in milliseconds per frame. Measured on a 4-core Intel Xeon at 2.1 GHz with PyTorch 2.16, without a GPU:
+
+| Output | Before | PyTorch now | Mojo kernel |
+| --- | --- | --- | --- |
+| 1920x1080 | 372 | 120 | 31 |
+| 3840x2160 | 1206 | 523 | 104 |
+
+These are the fastest of three runs on random frames. "Before" is the version without the kernel and the faster PyTorch sharpening. In the last column, about 40 ms of each 4K frame is PyTorch making the random numbers for the grain, so that a seed gives the same grain with and without the kernel.
+
+To measure your own machine, with its GPU if it has one:
+
+```bash
+COMFYUI_PATH=/path/to/ComfyUI python scripts/benchmark_kernels.py
+```
+
+It needs no weights. On an NVIDIA GPU it also times the attention of FlashVSR+ with and without Triton.

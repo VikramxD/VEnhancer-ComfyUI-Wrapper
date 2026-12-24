@@ -85,6 +85,28 @@ Restores faces over many frames together with VividFace. `strength` is 0.8 by de
 - `sharpen` sharpens without bright halos.
 - `grain` hides banding and the smooth look that upscalers can leave. Try 0.2.
 
+## Optional kernels
+
+Everything works without these. They only make two steps faster.
+
+**Triton, for FlashVSR+ on Windows.** On Linux, PyTorch from PyPI installs Triton by itself. On Windows, FlashVSR+ falls back to plain PyTorch attention, which is slower. The community package [triton-windows](https://github.com/triton-lang/triton-windows) adds Triton. Its page lists which version belongs to your PyTorch, for example:
+
+```bash
+python -m pip install "triton-windows<3.10"   # for PyTorch 2.15
+```
+
+The portable ComfyUI also needs the steps for embedded Python on that page. We have not run this on Windows.
+
+**Mojo, for Finish Video Frames without a GPU.** This node has a kernel written in [Mojo](https://mojolang.org) for when ComfyUI runs on the CPU. With a GPU, the node keeps using the GPU. It works on Linux, macOS with Apple silicon, and WSL:
+
+```bash
+python -m pip install -r requirements-kernels.txt
+```
+
+The kernel is compiled for your CPU the first time you use the node, which takes a few seconds and needs a C compiler such as gcc. Set `VSR_KERNELS=0` before starting ComfyUI to turn it off. The compiler takes about 300 MB. Its pip package is under Modular's own licence, which allows usage reports; this project turns them off when it runs the compiler.
+
+[Timings, and how to measure your own machine](results.md#kernels)
+
 ## Where the weights go
 
 | Model | Folder in `ComfyUI/models` | Download |
