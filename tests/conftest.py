@@ -56,7 +56,7 @@ def vsr():
 
     return SimpleNamespace(
         **{name.replace(".", "_"): module(name) for name in
-           ("frames", "video", "post", "weights", "models", "models.base", "models.serving",
+           ("frames", "kernels", "video", "post", "weights", "models", "models.base", "models.serving",
             "models.sparse_attention", "models.per_frame")}
     )
 

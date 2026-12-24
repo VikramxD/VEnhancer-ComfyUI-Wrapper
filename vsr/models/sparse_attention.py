@@ -8,6 +8,7 @@ the blocks each query block may look at, which needs no more memory than it is g
 from __future__ import annotations
 
 import logging
+import sys
 
 import torch
 import torch.nn.functional as F
@@ -31,6 +32,8 @@ def _triton():
             _triton_kernel = kernel
         except Exception as error:  # Triton can also fail with OSError or RuntimeError on import
             log.info("FlashVSR+ runs without Triton, which is slower (%s)", error)
+            if sys.platform == "win32":
+                log.info("The triton-windows package adds it; docs/comfyui.md says which version to install")
     return _triton_kernel
 
 

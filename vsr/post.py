@@ -11,6 +11,7 @@ import torch
 import torch.nn.functional as F
 
 from . import frames as fr
+from . import kernels
 from .weights import ModelFile, comfy_name, ensure
 
 INTERPOLATION_REPO = "Comfy-Org/frame_interpolation"
@@ -136,24 +137,49 @@ def finish(frames: torch.Tensor, source, match_color: float, sharpen: float, gra
     out = fr.empty(len(frames), (frames.shape[2], frames.shape[1]))
     device = mm.get_torch_device()
     generator = torch.Generator(device=device if device.type == "cuda" else "cpu").manual_seed(seed)
+    fused = device.type == "cpu" and kernels.library() is not None
     for where, x in fr.batches(frames):
         height, width = x.shape[-2:]
-        if source is not None and match_color:
-            # Only the coarsest differences move, so the detail the upscaler added stays.
-            grid = (max(2, height // 64), max(2, width // 64))
-            reference = source[where].to(x.device).float().movedim(-1, 1)
-            drift = F.interpolate(reference, grid, mode="area") - F.interpolate(x, grid, mode="area")
-            x = x + F.interpolate(drift, (height, width), mode="bicubic", align_corners=False) * match_color
-        if sharpen:
-            blurred = F.avg_pool2d(F.pad(x, (1, 1, 1, 1), mode="replicate"), 3, stride=1)
-            sharp = x + (x - blurred) * sharpen
-            # Staying within what each pixel's neighbours span prevents bright halos.
-            around = F.pad(x, (1, 1, 1, 1), mode="replicate")
-            high, low = F.max_pool2d(around, 3, stride=1), -F.max_pool2d(-around, 3, stride=1)
-            x = torch.minimum(torch.maximum(sharp, low), high)
+        # Only the coarsest differences move, so the detail the upscaler added stays.
+        grid = (max(2, height // 64), max(2, width // 64))
+        reference = source[where].to(x.device).float() if source is not None and match_color else None
+        noise = None
         if grain:
             noise = torch.randn((len(x), 1, height, width), generator=generator, device=generator.device).to(x.device)
+        if fused:
+            for index, image in enumerate(x.movedim(1, -1)):
+                drift = None
+                if reference is not None:
+                    drift = kernels.area_mean(reference[index], grid) - kernels.area_mean(image, grid)
+                    drift *= match_color
+                out[where.start + index] = kernels.finish(
+                    image, drift=drift, sharpen=sharpen, noise=None if noise is None else noise[index, 0],
+                    grain=grain * 0.1,
+                )
+            continue
+        if reference is not None:
+            drift = F.interpolate(reference.movedim(-1, 1), grid, mode="area") - F.interpolate(x, grid, mode="area")
+            x = x + F.interpolate(drift, (height, width), mode="bicubic", align_corners=False) * match_color
+        if sharpen:
+            x = _sharpen(x, sharpen)
+        if grain:
             luma = x.mean(1, keepdim=True).clamp(0, 1)
             x = x + noise * (luma * (1 - luma)).sqrt() * grain * 0.1
         fr.store(out, where, x)
     return out
+
+
+def _sharpen(x: torch.Tensor, amount: float) -> torch.Tensor:
+    around = F.pad(x, (1, 1, 1, 1), mode="replicate")
+    if x.device.type == "cpu":
+        # PyTorch's CPU pooling is several times slower than comparing shifted copies.
+        def over(combine):
+            rows = combine(combine(around[:, :, :-2], around[:, :, 1:-1]), around[:, :, 2:])
+            return combine(combine(rows[..., :-2], rows[..., 1:-1]), rows[..., 2:])
+
+        blurred, high, low = over(torch.add) / 9, over(torch.maximum), over(torch.minimum)
+    else:
+        blurred = F.avg_pool2d(around, 3, stride=1)
+        high, low = F.max_pool2d(around, 3, stride=1), -F.max_pool2d(-around, 3, stride=1)
+    # Staying within what each pixel's neighbours span prevents bright halos.
+    return torch.minimum(torch.maximum(x + (x - blurred) * amount, low), high)
