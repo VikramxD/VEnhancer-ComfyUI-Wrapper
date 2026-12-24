@@ -1,0 +1,22 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "prepare": {
+    "denoise": "light"
+  },
+  "upscale": {
+    "model": "flashvsr-plus",
+    "scale": 2
+  },
+  "faces": {
+    "strength": 0.6
+  },
+  "finish": {
+    "loudness_lufs": -14
+  },
+  "output": {
+    "codec": "h264",
+    "quality": "high"
+  }
+}

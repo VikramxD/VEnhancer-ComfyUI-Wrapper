@@ -1,0 +1,9 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "upscale": {
+    "model": "lanczos",
+    "scale": 2
+  }
+}

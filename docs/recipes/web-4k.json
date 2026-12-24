@@ -1,0 +1,18 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "upscale": {
+    "model": "flashvsr-plus",
+    "height": 2160
+  },
+  "finish": {
+    "sharpen": 0.15,
+    "loudness_lufs": -14
+  },
+  "output": {
+    "codec": "h265",
+    "quality": "high",
+    "bit_depth": 10
+  }
+}
