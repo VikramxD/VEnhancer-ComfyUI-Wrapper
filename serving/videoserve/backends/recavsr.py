@@ -21,18 +21,21 @@ class ReCaVSR(Upscaler):
         from safetensors.torch import load_file
 
         # Upstream reads its JSON files from the weights folder but ships them with the code.
+        transformer = self.spec.weights[0].filename
         files = {w.filename: self.weights / w.filename for w in self.spec.weights}
         files.update({path.name: path for path in (code / "checkpoints").glob("*.json")})
         self._folder = link_files(files)
         folder = Path(self._folder.name)
-        self._model = load_model(folder, device=self.device)
+        int8 = self.spec.variant == "int8"
+        self._model = load_int8(folder, transformer, self.device) if int8 else load_model(folder, device=self.device)
         self._decoder = load_decoder(
             folder, device=self.device, decoder="flashdecoder",
             checkpoint_path=folder / "flashdecoder.safetensors",
         )
         self._prompt = load_file(folder / "prompt.safetensors")["positive"]
         # Compiling costs minutes per container and output size, so it only pays off on long jobs.
-        self._compile = os.environ.get("VIDEOSERVE_RECAVSR_COMPILE", "0") == "1"
+        # The int8 kernels are already compiled, and torch.compile cannot trace them.
+        self._compile = not int8 and os.environ.get("VIDEOSERVE_RECAVSR_COMPILE", "0") == "1"
         self._sessions: dict = {}
 
     def process(self, frames, count, src, dst, options, emit):
@@ -87,6 +90,24 @@ class ReCaVSR(Upscaler):
         transformer.latent_offset, transformer.previous_latents = 0, None
         decoder.state = self._decoder.init_state()
         return transformer, decoder
+
+
+def load_int8(folder: Path, transformer: str, device: str):
+    """What upstream's ``load_model`` does, for a file whose large linear layers are int8."""
+    import json
+
+    import torch
+    from recavsr_infer.weights import make_model
+    from safetensors.torch import load_file
+
+    from .int8 import install
+
+    model = make_model(json.loads((folder / "model_config.json").read_text()), meta=True)
+    state = load_file(folder / transformer)
+    if not install(model, state):
+        raise ValueError(f"{transformer} has no int8 layers")
+    model.load_state_dict(state, strict=True, assign=True)
+    return model.to(device=device, dtype=torch.bfloat16).eval().requires_grad_(False)
 
 
 def compute_size(src: tuple[int, int], dst: tuple[int, int], low_memory: bool) -> tuple[int, int]:

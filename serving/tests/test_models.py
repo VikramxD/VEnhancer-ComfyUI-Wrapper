@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
+pytest.importorskip("torch._dynamo")
 
 from videoserve import media  # noqa: E402
 from videoserve.backends.realesrgan import upscale_tiled  # noqa: E402
@@ -240,23 +241,52 @@ def test_kandinsky_adapter_keeps_order_across_windows(count, scale):
     assert torch.allclose(values, torch.arange(count).float(), atol=0.01)
 
 
+@pytest.mark.skipif("VIDEOSERVE_SEEDVR2_DIR" not in os.environ, reason="needs the pinned SeedVR2 checkout")
+@pytest.mark.parametrize("key", ["seedvr2-3b-q8", "seedvr2-7b-q4"])
+def test_small_seedvr2_weights_are_the_ones_upstream_publishes(key, monkeypatch):
+    from videoserve.backends import seedvr2
+
+    monkeypatch.setattr(seedvr2, "is_small_gpu", lambda device: True)
+    model = seedvr2.SeedVR2(key, "unused")
+    monkeypatch.setattr(model, "check_weights", lambda: None)
+    model.load()
+    from src.utils.model_registry import MODEL_REGISTRY
+
+    weight = model.spec.weights[0]
+    upstream = MODEL_REGISTRY[model._args.dit_model]
+    assert (upstream.repo, upstream.sha256) == (weight.repo, weight.sha256)
+    assert model._args.dit_offload_device == model._args.vae_offload_device == "cpu"
+
+    def core(video, args, *_):
+        assert args.batch_size == seedvr2.batch_frames(1920 * 1080, True) and args.vae_decode_tiled
+        return video.float()
+
+    monkeypatch.setattr(model._cli, "_process_frames_core", core)
+    out = []
+    model.process(iter(ramp(30, 36, 64, 5)), 30, (64, 36), (1920, 1080), {"seed": 1}, out.append)
+    assert len(out) == 30
+
+
 @pytest.mark.skipif("VIDEOSERVE_KANDINSKY_DIR" not in os.environ, reason="needs the pinned Kandinsky VSR checkout")
-def test_kandinsky_loads_from_a_read_only_weights_folder(tmp_path, monkeypatch):
+@pytest.mark.parametrize("key,small_gpu", [("kandinsky-vsr", False), ("kandinsky-vsr-q8", False),
+                                           ("kandinsky-vsr-q8", True)])
+@torch._dynamo.config.patch(disable=True)  # its compiled attention is written for CUDA
+def test_kandinsky_loads_from_a_read_only_weights_folder(key, small_gpu, tmp_path, monkeypatch):
     """Upstream's own loading and tiling, with networks a fraction of the real size and random weights."""
     import json
     import sys
 
-    import torch._dynamo
     from safetensors.torch import save_file
 
-    monkeypatch.setattr(torch._dynamo.config, "disable", True)  # its compiled attention is written for CUDA
     sys.path.insert(0, os.path.join(os.environ["VIDEOSERVE_KANDINSKY_DIR"], "src"))
     from kandinsky_sr.pipeline import components
 
+    from videoserve.backends import kandinsky
     from videoserve.backends.kandinsky import KandinskyVSR
 
+    monkeypatch.setattr(kandinsky, "is_small_gpu", lambda device: small_gpu)
     torch.manual_seed(0)
-    root = tmp_path / "weights" / "kandinsky-vsr"
+    root = tmp_path / "weights" / key
     attention = {
         "512": {
             "type": "nabla", "P": 0.8, "P_warmup_start": 0.95, "P_warmup_steps": 0, "add_sta": True, "causal": False,
@@ -280,7 +310,7 @@ def test_kandinsky_loads_from_a_read_only_weights_folder(tmp_path, monkeypatch):
             "attention_params": attention, "attribute_overrides": {}, "axes_dims": [16, 24, 24], "ff_dim": 64,
             "in_text_dim": 8, "in_text_dim2": 8, "in_visual_dim": 64, "instruct_type": "hybrid_anchor",
             "model_dim": 64, "num_text_blocks": 0, "num_visual_blocks": 1, "out_visual_dim": 640,
-            "patch_size": [1, 1, 1], "time_dim": 16, "use_text": False, "visual_cond": True,
+            "patch_size": [1, 1, 1], "time_dim": 32, "use_text": False, "visual_cond": True,
             "sr_params": {
                 "cap_noise_timestep": False, "fps": 24, "lq_channel_noise_scale": 0.0, "lq_noise_scale": 0.7,
                 "lq_noise_type": "ddpm", "scale_factor": {"512": [1.0, 2.0, 2.0]}, "scheduler_scale": 5.0,
@@ -312,6 +342,12 @@ def test_kandinsky_loads_from_a_read_only_weights_folder(tmp_path, monkeypatch):
         save_file(tensors, root / name / "diffusion_pytorch_model.safetensors")
 
     save("transformer", components.build_dit(training_config_from_transformer(root / "transformer")).state_dict())
+    if key.endswith("q8"):
+        pytest.importorskip("cyclopts")  # only the exporter needs it
+        from kandinsky_sr.gguf.export import export_transformer_gguf
+
+        export_transformer_gguf(root, root / "Kandinsky-6.0-VSR-2.0-distilled2steps-Q8_0.gguf")
+        (root / "transformer" / "diffusion_pytorch_model.safetensors").unlink()
     bank = build_upsampler(MultiScaleModelConfig(**upscaler)).state_dict()
     save("latent_upscaler", {f"_models.1.{key}": value for key, value in bank.items()})
 
@@ -340,15 +376,39 @@ def test_kandinsky_loads_from_a_read_only_weights_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(components, "build_vae_for_backend", lambda *_: VAE())
     monkeypatch.setattr(KandinskyVSR, "check_weights", lambda self: None)
     before = sorted(root.rglob("*"))
-    model = KandinskyVSR("kandinsky-vsr", tmp_path / "weights")
+    model = KandinskyVSR(key, tmp_path / "weights")
+    used = []
+    if small_gpu:
+        use = kandinsky.TakeTurns.use
+        monkeypatch.setattr(kandinsky.TakeTurns, "use", lambda self, *n, **k: used.append(n) or use(self, *n, **k))
     model.load()
     assert sorted(root.rglob("*")) == before
+    assert any("GGUF" in type(m).__name__ for m in model._pipe.dit.modules()) == key.endswith("q8")
 
     out = []
     with torch.inference_mode():
         model.process(iter(ramp(11, 70, 130)), 11, (130, 70), (520, 280), {"seed": 1}, out.append)
     assert len(out) == 11 and out[0].shape == (1, 3, 280, 520)
     assert all(frame.isfinite().all() and 0 <= frame.min() and frame.max() <= 1 for frame in out)
+    assert {name for names in used for name in names} == ({"dit", "vae", "latent_upscaler"} if small_gpu else set())
+
+
+def test_networks_take_turns():
+    from videoserve.backends.kandinsky import TakeTurns
+
+    class Module:
+        def to(self, device):
+            self.device = device
+            return self
+
+    turns, a, b = TakeTurns("cuda:0"), Module(), Module()
+    turns.register("a", a)
+    turns.register("b", b)
+    with pytest.raises(RuntimeError), turns.use("a"):
+        assert (a.device, b.device) == ("cuda:0", "cpu")
+        raise RuntimeError
+    assert a.device == "cpu"
+    turns.release("a", "never registered")
 
 
 @pytest.mark.skipif("VIDEOSERVE_RECAVSR_DIR" not in os.environ, reason="needs the pinned ReCaVSR checkout")
@@ -405,3 +465,35 @@ def test_recavsr_with_a_small_random_model(tmp_path, monkeypatch):
     assert run(1).shape[0] == 1
     # The model is causal, so the first block does not depend on how much footage follows.
     assert torch.allclose(run(21), first[:21], atol=1e-5)
+
+    # The same weights in int8 must paint nearly the same picture.
+    comfy_kitchen = pytest.importorskip("comfy_kitchen.tensor.int8")
+    small = tmp_path / "weights" / "recavsr-int8"
+    small.mkdir()
+    for name in ("flashdecoder.safetensors", "prompt.safetensors"):
+        shutil.copy(root / name, small / name)
+    from safetensors.torch import load_file
+
+    state = load_file(root / "transformer.safetensors")
+    marker = {"format": "int8_tensorwise", "convrot": True, "convrot_groupsize": 256}
+    layers = [k for k in state if k.startswith("blocks.") and k.endswith(
+        ("attn1.to_q.weight", "attn1.to_k.weight", "attn1.to_v.weight", "attn1.to_out.0.weight",
+         "attn2.to_q.weight", "attn2.to_out.0.weight", "ffn.net.0.proj.weight"))]
+    for name in layers:  # what the published file's converter does
+        weight, params = comfy_kitchen.TensorWiseINT8Layout.quantize(
+            state[name], is_weight=True, per_channel=True, convrot=True, convrot_groupsize=256)
+        state[name] = weight
+        state[f"{name}_scale"] = params.scale.float()
+        state[name.removesuffix("weight") + "comfy_quant"] = torch.tensor(list(json.dumps(marker).encode()),
+                                                                           dtype=torch.uint8)
+    save_file(state, small / "recavsr_transformer_int8_convrot.safetensors")
+    model = ReCaVSR("recavsr-int8", tmp_path / "weights")
+    model.load()
+    from videoserve.backends.int8 import Int8Linear
+
+    quantized = [m for m in model._model.modules() if isinstance(m, Int8Linear)]
+    assert len(quantized) == len(layers) == 21
+    assert all(m.weight.dtype == torch.int8 and m.weight_scale.dtype == torch.float32 for m in quantized)
+    second = run(35)
+    assert not torch.equal(second, first)
+    assert (second - first).abs().mean() < 0.1 * (run(35, seed=2) - first).abs().mean()

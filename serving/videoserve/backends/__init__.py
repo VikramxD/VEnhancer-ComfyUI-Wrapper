@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from importlib import import_module
 
+from ..registry import MODELS
+
 _CLASSES = {
     "flashvsr-plus": ("flashvsr_plus", "FlashVSRPlus"),
     "relayvsr": ("relayvsr", "RelayVSR"),
@@ -18,5 +20,5 @@ _CLASSES = {
 
 
 def create(model: str, weights_root):
-    module, name = _CLASSES[model]
+    module, name = _CLASSES[MODELS[model].variant_of or model]
     return getattr(import_module(f"{__name__}.{module}"), name)(model, weights_root)

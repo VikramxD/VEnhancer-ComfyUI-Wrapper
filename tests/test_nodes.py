@@ -28,8 +28,20 @@ def test_new_serving_models_appear_by_themselves(vsr):
     assert (spec.name, spec.licence) == ("New model", entry.licence)
     shown = {s.name for s in vsr.models_serving.SPECS}
     expected = {e.title for k, e in registry.MODELS.items()
-                if e.kind == "upscale" and k not in vsr.models_serving.RUN_BY_COMFYUI}
+                if e.kind == "upscale" and not e.variant_of and k not in vsr.models_serving.RUN_BY_COMFYUI}
     assert shown == expected
+
+
+def test_smaller_weights_are_variants_of_their_model(vsr, monkeypatch):
+    specs = {s.name: s for s in vsr.models_serving.SPECS}
+    assert list(specs["ReCaVSR"].variants()) == ["default", "int8"]
+    assert list(specs["Kandinsky VSR 2.0"].variants()) == ["default", "Q8"]
+    fetched = []
+    monkeypatch.setattr(vsr.models_serving, "fetch", lambda key, download: fetched.append(key))
+    for variant in ("default", "int8"):
+        with vsr.models.Upscaler(specs["ReCaVSR"], variant, {}, True).session():
+            pass
+    assert fetched == ["recavsr", "recavsr-int8"]
 
 
 @pytest.mark.parametrize("size, expected", [

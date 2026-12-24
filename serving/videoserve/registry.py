@@ -35,6 +35,9 @@ class ModelSpec:
     warmup: int = 0  # frames of context decoded before a segment and thrown away
     blend: int = 0  # frames cross-faded where two segments meet mid-shot
     max_scale: float = 4.0
+    variant_of: str = ""  # key of the model whose network this one shares, with smaller weights
+    variant: str = ""  # how those weights are stored, such as "int8"
+    small_gpu: bool = False  # runs on the cheaper GPU type of modal_app.py by default
 
 
 FLASHVSR_REPO = "https://github.com/OpenImagingLab/FlashVSR_Plus"
@@ -53,6 +56,7 @@ _SEEDVR2_VAE = Weight(
     "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
 )
 _KANDINSKY = "kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers"
+_KANDINSKY_Q8 = "kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-GGUF"
 
 MODELS: dict[str, ModelSpec] = {
     spec.key: spec
@@ -90,6 +94,19 @@ MODELS: dict[str, ModelSpec] = {
             warmup=13, blend=6,
         ),
         ModelSpec(
+            key="recavsr-int8", kind="upscale", title="ReCaVSR (int8)",
+            good_for="ReCaVSR with its transformer in 8 bits, for a 16 to 24 GB GPU. Nearly the same picture.",
+            licence="Apache-2.0", source=RECAVSR_REPO, worker="recavsr",
+            weights=(
+                Weight(
+                    "paralaif/ReCaVSR-comfy-int8-convrot", "recavsr_transformer_int8_convrot.safetensors", 6266935016,
+                ),
+                Weight("kopper/ReCaVSR", "flashdecoder.safetensors", 228723776),
+                Weight("kopper/ReCaVSR", "prompt.safetensors", 4194392),
+            ),
+            warmup=13, blend=6, variant_of="recavsr", variant="int8", small_gpu=True,
+        ),
+        ModelSpec(
             key="kandinsky-vsr", kind="upscale", title="Kandinsky VSR 2.0",
             good_for="Detailed two-step diffusion up to 4K, for finals. Slow. Trained on 24 fps footage.",
             licence="MIT", source=KANDINSKY_REPO, worker="kandinsky",
@@ -104,6 +121,22 @@ MODELS: dict[str, ModelSpec] = {
                 Weight(_KANDINSKY, "vae/diffusion_pytorch_model.safetensors", 6955556660),
             ),
             warmup=8, blend=6,
+        ),
+        ModelSpec(
+            key="kandinsky-vsr-q8", kind="upscale", title="Kandinsky VSR 2.0 (Q8)",
+            good_for="Kandinsky VSR 2.0 with its transformer in 8 bits, from the same authors, for a 24 GB GPU.",
+            licence="MIT", source=KANDINSKY_REPO, worker="kandinsky",
+            weights=(
+                Weight(_KANDINSKY_Q8, "model_index.json", 359),
+                Weight(_KANDINSKY_Q8, "scheduler/scheduler_config.json", 231),
+                Weight(_KANDINSKY_Q8, "transformer/config.json", 1214),
+                Weight(_KANDINSKY_Q8, "Kandinsky-6.0-VSR-2.0-distilled2steps-Q8_0.gguf", 1517321824),
+                Weight(_KANDINSKY_Q8, "latent_upscaler/config.json", 2258),
+                Weight(_KANDINSKY_Q8, "latent_upscaler/diffusion_pytorch_model.safetensors", 7308101968),
+                Weight(_KANDINSKY_Q8, "vae/config.json", 569),
+                Weight(_KANDINSKY_Q8, "vae/diffusion_pytorch_model.safetensors", 3477800286),
+            ),
+            warmup=8, blend=6, variant_of="kandinsky-vsr", variant="Q8", small_gpu=True,
         ),
         ModelSpec(
             key="seedvr2-3b", kind="upscale", title="SeedVR2 3B",
@@ -130,6 +163,32 @@ MODELS: dict[str, ModelSpec] = {
                 _SEEDVR2_VAE,
             ),
             max_output_pixels=2560 * 1440, warmup=4, blend=4,
+        ),
+        ModelSpec(
+            key="seedvr2-3b-q8", kind="upscale", title="SeedVR2 3B (Q8)",
+            good_for="SeedVR2 3B in 8 bits, for a 24 GB GPU.",
+            licence="Apache-2.0", source=SEEDVR2_REPO, worker="seedvr2",
+            weights=(
+                Weight(
+                    "AInVFX/SeedVR2_comfyUI", "seedvr2_ema_3b-Q8_0.gguf", 3660613984,
+                    "be0d60083a2051a265eb4b77f28edf494e6db67ffc250216f32b72292e5cbd96",
+                ),
+                _SEEDVR2_VAE,
+            ),
+            max_output_pixels=2560 * 1440, warmup=4, blend=4, variant_of="seedvr2-3b", variant="Q8", small_gpu=True,
+        ),
+        ModelSpec(
+            key="seedvr2-7b-q4", kind="upscale", title="SeedVR2 7B (Q4)",
+            good_for="SeedVR2 7B in 4 bits, for a 24 GB GPU. Expect some loss of quality.",
+            licence="Apache-2.0", source=SEEDVR2_REPO, worker="seedvr2",
+            weights=(
+                Weight(
+                    "AInVFX/SeedVR2_comfyUI", "seedvr2_ema_7b-Q4_K_M.gguf", 4758306592,
+                    "db9cb2ad90ebd40d2e8c29da2b3fc6fd03ba87cd58cbadceccca13ad27162789",
+                ),
+                _SEEDVR2_VAE,
+            ),
+            max_output_pixels=2560 * 1440, warmup=4, blend=4, variant_of="seedvr2-7b", variant="Q4", small_gpu=True,
         ),
         ModelSpec(
             key="realesrgan", kind="upscale", title="Real-ESRGAN x4plus",

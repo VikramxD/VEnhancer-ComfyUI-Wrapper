@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 UpscaleModel = Literal[
     "flashvsr-plus", "relayvsr", "recavsr", "kandinsky-vsr", "seedvr2-3b", "seedvr2-7b", "realesrgan", "lanczos",
+    "recavsr-int8", "kandinsky-vsr-q8", "seedvr2-3b-q8", "seedvr2-7b-q4",  # smaller weights
 ]
 JobState = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 

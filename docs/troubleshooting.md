@@ -12,7 +12,7 @@
 | `model code for ... not found` | Kandinsky VSR 2.0 and ReCaVSR need [extra setup](comfyui.md#kandinsky-vsr-20-and-recavsr) |
 | `source has ... frames but images has ...` | Use **Finish Video Frames** before you change the frame rate |
 | Out of system memory | Use **Upscale Video**, not **Upscale Video Frames**, and lower `segment_frames` |
-| Out of GPU memory | Ask for a smaller size, or smaller weights such as SeedVR2 `3B int8` |
+| Out of GPU memory | Ask for a smaller size, or choose [smaller weights](comfyui.md#smaller-gpus) |
 | Fine texture flickers | Raise `deflicker` for the image upscaler, or choose a video model |
 
 ## API
@@ -69,7 +69,7 @@ If you deployed under another name with `VIDEOSERVE_APP`, use that name.
 
 ### Out of memory
 
-The API already tries a segment again in a low-memory mode. If it still fails, ask for a smaller output, or [choose a larger GPU](../serving/README.md#settings) for that model.
+The API already tries a segment again in a low-memory mode. If it still fails, ask for a smaller output, use [smaller weights](models.md#smaller-gpus), or [choose a larger GPU](../serving/README.md#settings) for that model.
 
 ## Still stuck?
 
