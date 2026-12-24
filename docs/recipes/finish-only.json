@@ -1,0 +1,17 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "upscale": null,
+  "finish": {
+    "deband": true,
+    "sharpen": 0.2,
+    "grain": 3,
+    "loudness_lufs": -14
+  },
+  "output": {
+    "codec": "h265",
+    "quality": "high",
+    "bit_depth": 10
+  }
+}

@@ -26,6 +26,8 @@ Everything specific to Modal is in `modal_app.py`. The `videoserve` package does
 | --- | --- | --- | --- |
 | `flashvsr-plus` (default) | One-step streaming diffusion, up to 4K | L40S, A100 40 GB | Apache-2.0 |
 | `relayvsr` | Stable texture over long shots. Always computes 4x, then resizes | L40S, A100 40 GB | Apache-2.0 |
+| `recavsr` | Fast one-step streaming at exactly the size you ask for, up to 4K | L40S, A100 40 GB | Apache-2.0 |
+| `kandinsky-vsr` | Detailed two-step diffusion for final renders, up to 4K. Slow. Trained on 24 fps footage | L40S, A100 40 GB | MIT |
 | `seedvr2-3b` | Damaged or heavily compressed footage, up to 2560x1440 pixels | L40S, A100 80 GB | Apache-2.0 |
 | `seedvr2-7b` | The larger SeedVR2, slowest and most expensive | L40S, A100 80 GB | Apache-2.0 |
 | `realesrgan` | Per-frame GAN on a small GPU. Fine texture can flicker | A10, L4 | BSD-3-Clause |
@@ -132,7 +134,8 @@ Set these in the shell when you run `modal deploy`:
 | `VIDEOSERVE_IDLE_SECONDS` | 120 | How long a GPU container waits for more work |
 | `VIDEOSERVE_MAX_JOBS` | 20 | Jobs that run at once. The rest wait in the queue |
 | `VIDEOSERVE_KEEP_API_WARM` | 0 | Set to 1 to avoid a cold start of the API itself |
-| `VIDEOSERVE_GPU_FLASHVSR`, `_RELAYVSR`, `_SEEDVR2`, `_FRAMES`, `_FACES` | see above | GPU types in order of preference, such as `H100,L40S` |
+| `VIDEOSERVE_GPU_FLASHVSR`, `_RELAYVSR`, `_RECAVSR`, `_KANDINSKY`, `_SEEDVR2`, `_FRAMES`, `_FACES` | see above | GPU types in order of preference, such as `H100,L40S` |
+| `VIDEOSERVE_RECAVSR_COMPILE` | 0 | 1 compiles ReCaVSR. The first run in each container gets slower and later ones faster, so it suits long jobs |
 | `VIDEOSERVE_GPU_SNAPSHOT` | 0 | 1 turns on Modal's GPU memory snapshots (alpha) for faster cold starts. Untested here |
 | `VIDEOSERVE_RETENTION_HOURS` | 72 | When uploads and outputs are deleted |
 | `VIDEOSERVE_MAX_SOURCE_BYTES` | 8 GiB | Largest file fetched from `source.url` |
@@ -154,7 +157,7 @@ pip install -e .
 videoserve input.mp4 output.mp4 --model lanczos --scale 2
 ```
 
-For an AI model you also need its packages, listed per image in `modal_app.py`, and a CUDA GPU. FlashVSR+, RelayVSR and SeedVR2 need the upstream checkout as well, in `VIDEOSERVE_FLASHVSR_DIR`, `VIDEOSERVE_RELAYVSR_DIR` or `VIDEOSERVE_SEEDVR2_DIR`. Add `--download` to fetch the weights.
+For an AI model you also need its packages, listed per image in `modal_app.py`, and a CUDA GPU. FlashVSR+, RelayVSR, ReCaVSR, Kandinsky VSR and SeedVR2 need the upstream checkout as well, in `VIDEOSERVE_FLASHVSR_DIR`, `VIDEOSERVE_RELAYVSR_DIR`, `VIDEOSERVE_RECAVSR_DIR`, `VIDEOSERVE_KANDINSKY_DIR` or `VIDEOSERVE_SEEDVR2_DIR`. ReCaVSR runs on Python 3.11 to 3.13, and Kandinsky VSR on 3.12 or newer. Add `--download` to fetch the weights.
 
 ## Limits
 

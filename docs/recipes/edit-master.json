@@ -1,0 +1,14 @@
+{
+  "source": {
+    "url": "https://example.com/input.mp4"
+  },
+  "upscale": {
+    "model": "relayvsr",
+    "scale": 2
+  },
+  "output": {
+    "codec": "prores",
+    "quality": "high",
+    "bit_depth": 10
+  }
+}
