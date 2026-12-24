@@ -33,3 +33,4 @@ First check the licence of both the code and the weights. A model without a lice
 - Keep each one to a single change, and say what you tested and on which hardware.
 - Do not claim speed, memory or quality without a run to back it up. [How to measure](docs/results.md)
 - Do not commit weights, keys or video that you may not share.
+- Your contribution is published under the [MIT licence](LICENSE) of this repository.

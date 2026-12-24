@@ -8,6 +8,7 @@ Clean up, upscale, restore faces, raise the frame rate, grade and export, from C
 [![ComfyUI](https://img.shields.io/badge/ComfyUI-custom_nodes-2b7489)](#comfyui)
 [![Modal](https://img.shields.io/badge/Modal-serverless_API-3fb950)](serving/README.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab)](serving/pyproject.toml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 [Quick start](#quick-start) · [Models](#models) · [Recipes](docs/recipes.md) · [API guide](serving/README.md) · [Architecture](docs/architecture.md) · [Troubleshooting](docs/troubleshooting.md)
 
@@ -147,10 +148,9 @@ These models invent plausible detail. A restored face can differ from the real p
 
 ## Licence
 
-The models keep their own licences, listed with credits in [serving/licenses](serving/licenses/README.md). All the models in the API allow commercial use. No weights are stored in this repository.
+The code of this repository is under the [MIT licence](LICENSE).
 
-<!-- LICENCE OF THIS REPOSITORY: waiting for the owner's choice. Add the LICENSE file and name it here. -->
-The repository does not have a licence file for its own code yet.
+The models keep their own licences, listed with credits in [serving/licenses](serving/licenses/README.md). All the models in the API allow commercial use. No weights are stored in this repository. The MIT licence does not cover the linked VEnhancer code, which has no licence file.
 
 ## Credits
 
