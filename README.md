@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="VEnhancer ComfyUI Wrapper" width="100%">
+  <img src="docs/assets/hero.svg" alt="Video Upscaling Suite" width="100%">
 </p>
 
 <h3 align="center">Open-source video upscaling and post-production in one place</h3>
