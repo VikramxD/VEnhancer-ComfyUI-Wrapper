@@ -59,7 +59,8 @@ def settings() -> dict[str, str]:
     names = [
         "APP", "MAX_GPUS", "KEEP_WARM", "IDLE_SECONDS", "RETENTION_HOURS", "GPU_SNAPSHOT", "MAX_JOBS",
         "KEEP_API_WARM", "MAX_SOURCE_BYTES", "MAX_UPLOAD_BYTES",
-        "GPU_FLASHVSR", "GPU_RELAYVSR", "GPU_SEEDVR2", "GPU_FRAMES", "GPU_FACES",
+        "GPU_FLASHVSR", "GPU_RELAYVSR", "GPU_RECAVSR", "GPU_KANDINSKY", "GPU_SEEDVR2", "GPU_FRAMES", "GPU_FACES",
+        "RECAVSR_COMPILE",
     ]
     return {key: os.environ[key] for name in names if (key := f"VIDEOSERVE_{name}") in os.environ}
 
@@ -91,6 +92,28 @@ relayvsr_image = finish(
             "pillow>=10",
         ),
         registry.RELAYVSR_REPO, registry.RELAYVSR_COMMIT, "/opt/relayvsr",
+    )
+)
+recavsr_image = finish(
+    checkout(
+        # Triton kernels need a C compiler at run time. The same goes for the next image.
+        base("3.12").apt_install("build-essential").pip_install("torch==2.10.0", index_url=CU128).pip_install(
+            *CORE, "triton>=3.6,<3.7", "diffusers==0.37.1", "einops==0.8.2", "av>=17,<19", "safetensors>=0.7",
+            "opencv-python-headless>=4.13,<5",
+        ),
+        registry.RECAVSR_REPO, registry.RECAVSR_COMMIT, "/opt/recavsr",
+    )
+)
+kandinsky_image = finish(
+    checkout(
+        base("3.12").apt_install("build-essential").pip_install(
+            "torch==2.11.0", "torchvision==0.26.0", index_url=CU128
+        ).pip_install(
+            *CORE, "diffusers==0.43.0", "accelerate>=1.0,<2", "transformers>=4.49,<6", "av>=18,<19", "einops==0.8.2",
+            "gguf>=0.19,<1", "huggingface_hub>=1.0", "loguru>=0.7.3", "omegaconf==2.3.0", "pyyaml>=6",
+            "safetensors>=0.8", "tqdm>=4.67",
+        ),
+        registry.KANDINSKY_REPO, registry.KANDINSKY_COMMIT, "/opt/kandinsky-sr",
     )
 )
 seedvr2_image = finish(
@@ -180,6 +203,33 @@ class RelayVSR(Worker):
         return self._run(job_id, task)
 
 
+@pool(image=recavsr_image, gpu=gpus("RECAVSR", "L40S,A100-40GB"))
+class ReCaVSR(Worker):
+    model: str = modal.parameter()
+
+    @modal.enter(snap=SNAPSHOT)
+    def load(self):
+        self._load()
+
+    @modal.method()
+    def run(self, job_id: str, task: dict) -> dict:
+        return self._run(job_id, task)
+
+
+# Tiles are joined in host memory as floats: 121 frames of 4K need about 40 GB.
+@pool(image=kandinsky_image, gpu=gpus("KANDINSKY", "L40S,A100-40GB"), memory=65536)
+class Kandinsky(Worker):
+    model: str = modal.parameter()
+
+    @modal.enter(snap=SNAPSHOT)
+    def load(self):
+        self._load()
+
+    @modal.method()
+    def run(self, job_id: str, task: dict) -> dict:
+        return self._run(job_id, task)
+
+
 @pool(image=seedvr2_image, gpu=gpus("SEEDVR2", "L40S,A100-80GB"), memory=65536)
 class SeedVR2(Worker):
     model: str = modal.parameter()
@@ -229,7 +279,10 @@ def resize(job_id: str, task: dict) -> dict:
     return result
 
 
-POOLS = {"flashvsr": FlashVSR, "relayvsr": RelayVSR, "seedvr2": SeedVR2, "frames": Frames, "faces": Faces}
+POOLS = {
+    "flashvsr": FlashVSR, "relayvsr": RelayVSR, "recavsr": ReCaVSR, "kandinsky": Kandinsky, "seedvr2": SeedVR2,
+    "frames": Frames, "faces": Faces,
+}
 
 # --- jobs ------------------------------------------------------------------------
 

@@ -7,6 +7,8 @@ from importlib import import_module
 _CLASSES = {
     "flashvsr-plus": ("flashvsr_plus", "FlashVSRPlus"),
     "relayvsr": ("relayvsr", "RelayVSR"),
+    "recavsr": ("recavsr", "ReCaVSR"),
+    "kandinsky-vsr": ("kandinsky", "KandinskyVSR"),
     "seedvr2-3b": ("seedvr2", "SeedVR2"),
     "seedvr2-7b": ("seedvr2", "SeedVR2"),
     "realesrgan": ("realesrgan", "RealESRGAN"),

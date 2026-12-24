@@ -199,3 +199,209 @@ def test_relayvsr_adapter_against_the_real_frame_stream(count, monkeypatch):
     assert len(out) == count and out[0].shape == (1, 3, 144, 208)
     values = torch.cat(out).float().mean(dim=(1, 2, 3)) * 255
     assert torch.allclose(values, 5.0 * torch.arange(count), atol=1.0)
+
+
+def test_kandinsky_windows_cover_every_frame():
+    from videoserve.backends.kandinsky import OVERLAP, plan_windows
+
+    for longest in (57, 121):
+        for count in range(1, 700):
+            windows, length = plan_windows(count, longest)
+            assert length % 8 == 1 and length <= longest
+            # The last window starts before the footage ends, and has more in it than the overlap.
+            last_start = (windows - 1) * (length - OVERLAP)
+            assert last_start + length >= count
+            assert windows == 1 or count - last_start > OVERLAP
+
+
+def test_kandinsky_picks_the_smallest_sufficient_factor():
+    from videoserve.backends.kandinsky import pick_scale
+
+    assert pick_scale((1920, 1080), (1920, 1080)) == 2
+    assert pick_scale((1920, 1080), (3840, 2160)) == 2
+    assert pick_scale((854, 480), (1920, 1080)) == 2.25
+    assert pick_scale((640, 360), (1920, 1080)) == 4
+
+
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("count", [1, 9, 121, 250])
+def test_kandinsky_adapter_keeps_order_across_windows(count, scale):
+    from videoserve.backends.kandinsky import KandinskyVSR
+
+    def pipe(video, resolution_scale, seed):
+        assert video.dtype == torch.uint8 and video.shape[0] % 8 == 1
+        big = video.repeat_interleave(resolution_scale, 2).repeat_interleave(resolution_scale, 3)
+        return SimpleNamespace(frames=big.permute(1, 0, 2, 3)[None])
+
+    model = KandinskyVSR("kandinsky-vsr", "unused")
+    model._pipe, out = pipe, []
+    model.process(iter(ramp(count, 8, 12, step=1)), count, (12, 8), (12 * scale, 8 * scale), {"seed": 1}, out.append)
+    values = torch.cat(out).mean(dim=(1, 2, 3)) * 255
+    assert torch.allclose(values, torch.arange(count).float(), atol=0.01)
+
+
+@pytest.mark.skipif("VIDEOSERVE_KANDINSKY_DIR" not in os.environ, reason="needs the pinned Kandinsky VSR checkout")
+def test_kandinsky_loads_from_a_read_only_weights_folder(tmp_path, monkeypatch):
+    """Upstream's own loading and tiling, with networks a fraction of the real size and random weights."""
+    import json
+    import sys
+
+    import torch._dynamo
+    from safetensors.torch import save_file
+
+    monkeypatch.setattr(torch._dynamo.config, "disable", True)  # its compiled attention is written for CUDA
+    sys.path.insert(0, os.path.join(os.environ["VIDEOSERVE_KANDINSKY_DIR"], "src"))
+    from kandinsky_sr.pipeline import components
+
+    from videoserve.backends.kandinsky import KandinskyVSR
+
+    torch.manual_seed(0)
+    root = tmp_path / "weights" / "kandinsky-vsr"
+    attention = {
+        "512": {
+            "type": "nabla", "P": 0.8, "P_warmup_start": 0.95, "P_warmup_steps": 0, "add_sta": True, "causal": False,
+            "chunk": False, "glob": False, "local": False, "method": "topcdf", "wH": 7, "wT": 11, "wW": 7, "window": 3,
+        },
+    }
+    upscaler = {
+        "architecture": "multi_scale", "bare_stem": True, "in_channels": 64, "hidden_channels": 32,
+        "modulated_norm": True, "modulated_output_proj": True, "num_mid_blocks": 1, "num_post_blocks": 1,
+        "num_pre_blocks": 1, "stage_channels": [32, 32, 32], "upsample_mode": "pxs_v2", "upscale_factor": 4,
+        "loss_weight_2x": 0.0, "loss_weight_4x": 1.0, "dims": 3, "input_skip": False, "temporal_mix": False,
+        "temporal_padding": "replicate", "upsample_padding_mode": "zeros", "expand_ratio": 1,
+    }
+    configs = {
+        "model_index.json": {"_class_name": "Kandinsky6SRPipeline"},
+        "scheduler/scheduler_config.json": {
+            "_class_name": "PiflowScheduler", "eps": 1e-6, "final_step_size_scale": 0.5, "n_grid": 10, "nfe": 2,
+            "num_policy_substeps": 128, "num_train_timesteps": 1000, "shift": 5.0,
+        },
+        "transformer/config.json": {
+            "attention_params": attention, "attribute_overrides": {}, "axes_dims": [16, 24, 24], "ff_dim": 64,
+            "in_text_dim": 8, "in_text_dim2": 8, "in_visual_dim": 64, "instruct_type": "hybrid_anchor",
+            "model_dim": 64, "num_text_blocks": 0, "num_visual_blocks": 1, "out_visual_dim": 640,
+            "patch_size": [1, 1, 1], "time_dim": 16, "use_text": False, "visual_cond": True,
+            "sr_params": {
+                "cap_noise_timestep": False, "fps": 24, "lq_channel_noise_scale": 0.0, "lq_noise_scale": 0.7,
+                "lq_noise_type": "ddpm", "scale_factor": {"512": [1.0, 2.0, 2.0]}, "scheduler_scale": 5.0,
+                "visual_size": [512],
+            },
+        },
+        "latent_upscaler/config.json": {
+            "models": [{"model": upscaler, "target_scale": "4x"}], "scaling_factor": 0.91,
+        },
+        "vae/config.json": {
+            "scaling_factor": 0.91, "spatial_factor": 16, "temporal_factor": 4, "vae_type": "video-kvae",
+            "in_channels": 3, "out_channels": 3, "z_channels": 64, "ch": 128, "ch_mult": [0.125, 1, 2, 4, 8],
+            "decoder_ch": 256, "decoder_ch_mult": [0.0625, 1, 2, 4, 8], "num_res_blocks": 2, "resolution": 0,
+            "padding_mode": "zeros", "temporal_compress_times": 4, "temporal_compress_start_level": 1,
+            "norm_type": "rms_norm", "double_z": True, "downsample_version": 2, "fix_pxs": True,
+        },
+    }
+    for name, config in configs.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(json.dumps(config))
+    (root / "vae" / "diffusion_pytorch_model.safetensors").write_bytes(b"replaced by the stand-in below")
+
+    from kandinsky_sr.core.components.latent_upscaler.config import MultiScaleModelConfig
+    from kandinsky_sr.core.components.latent_upscaler.model.factory import build_upsampler
+    from kandinsky_sr.pipeline.diffusers_bundle import training_config_from_transformer
+
+    def save(name, state):
+        tensors = {key: value.contiguous().clone() for key, value in state.items()}
+        save_file(tensors, root / name / "diffusion_pytorch_model.safetensors")
+
+    save("transformer", components.build_dit(training_config_from_transformer(root / "transformer")).state_dict())
+    bank = build_upsampler(MultiScaleModelConfig(**upscaler)).state_dict()
+    save("latent_upscaler", {f"_models.1.{key}": value for key, value in bank.items()})
+
+    class VAE(torch.nn.Module):
+        """The real one checks its weights against fitted kernels, so random weights cannot be used."""
+
+        config = SimpleNamespace(scaling_factor=0.91)
+
+        def normalize_data(self, x):
+            return x / 128 - 1
+
+        def denormalize_data(self, x):
+            return (x + 1) * 128
+
+        def encode(self, x):
+            assert x.shape[2] % 8 == 1 and x.shape[3] % 16 == x.shape[4] % 16 == 0
+            small = torch.nn.functional.avg_pool3d(x[:, :1], (1, 16, 16))[:, :, ::4]
+            return small.repeat(1, 64, 1, 1, 1), None
+
+        def decode(self, z, *_, **__):
+            shape = 1 + 4 * (z.shape[2] - 1), z.shape[3] * 16, z.shape[4] * 16
+            return SimpleNamespace(sample=torch.nn.functional.interpolate(z[:, :3].float(), shape))
+
+    autocast = torch.autocast  # upstream names CUDA; run the same mixed precision on the CPU
+    monkeypatch.setattr(torch, "autocast", lambda device_type, **options: autocast("cpu", **options))
+    monkeypatch.setattr(components, "build_vae_for_backend", lambda *_: VAE())
+    monkeypatch.setattr(KandinskyVSR, "check_weights", lambda self: None)
+    before = sorted(root.rglob("*"))
+    model = KandinskyVSR("kandinsky-vsr", tmp_path / "weights")
+    model.load()
+    assert sorted(root.rglob("*")) == before
+
+    out = []
+    with torch.inference_mode():
+        model.process(iter(ramp(11, 70, 130)), 11, (130, 70), (520, 280), {"seed": 1}, out.append)
+    assert len(out) == 11 and out[0].shape == (1, 3, 280, 520)
+    assert all(frame.isfinite().all() and 0 <= frame.min() and frame.max() <= 1 for frame in out)
+
+
+@pytest.mark.skipif("VIDEOSERVE_RECAVSR_DIR" not in os.environ, reason="needs the pinned ReCaVSR checkout")
+def test_recavsr_with_a_small_random_model(tmp_path, monkeypatch):
+    """Upstream's own loading, caches and decoder. Only the transformer is smaller than the real one."""
+    import json
+    import shutil
+    import sys
+
+    from safetensors.torch import save_file
+
+    code = tmp_path / "code"
+    shutil.copytree(os.environ["VIDEOSERVE_RECAVSR_DIR"], code, ignore=shutil.ignore_patterns(".git", "assets"))
+    config = json.loads((code / "checkpoints" / "model_config.json").read_text())
+    config.update(num_layers=3, num_attention_heads=2, ffn_dim=64, text_dim=32, lq_proj_hidden_dim1=32,
+                  lq_proj_hidden_dim2=48)
+    config["static_kv_router"]["layer_actions"] = ["none", "recent_2", "recent_4_anchor"]
+    (code / "checkpoints" / "model_config.json").write_text(json.dumps(config))
+    monkeypatch.setenv("VIDEOSERVE_RECAVSR_DIR", str(code))
+    sys.path.insert(0, str(code))
+    from recavsr_infer.models.flashdecoder.flashdecoder_wan22 import FlashDecoder
+    from recavsr_infer.weights import make_model
+
+    from videoserve.backends.recavsr import ReCaVSR
+
+    torch.manual_seed(0)
+    root = tmp_path / "weights" / "recavsr"
+    root.mkdir(parents=True)
+    save_file({k: v.contiguous().clone() for k, v in make_model(config).state_dict().items()},
+              root / "transformer.safetensors")
+    decoder = json.loads((code / "checkpoints" / "flashdecoder_config.json").read_text())
+    save_file({k: v.contiguous().clone() for k, v in FlashDecoder.from_variant(**decoder).state_dict().items()},
+              root / "flashdecoder.safetensors")
+    save_file({"positive": torch.randn(1, 8, 32)}, root / "prompt.safetensors")
+
+    monkeypatch.setattr(ReCaVSR, "check_weights", lambda self: None)
+    model = ReCaVSR("recavsr", tmp_path / "weights")
+    model.load()
+
+    def run(count, seed=1):
+        out = []
+        rng = np.random.default_rng(0)
+        frames = [rng.integers(0, 256, (36, 50, 3), np.uint8) for _ in range(count)]
+        with torch.inference_mode():
+            model.process(iter(frames), count, (50, 36), (100, 72), {"seed": seed}, out.append)
+        return torch.cat(out)
+
+    first = run(35)
+    assert first.shape == (35, 3, 72, 100) and first.isfinite().all()
+    session = model._sessions[96, 128][0]
+    assert torch.equal(run(35), first)  # nothing is left over from the segment before
+    assert model._sessions[96, 128][0] is session
+    assert not torch.equal(run(35, seed=2), first)
+    assert run(1).shape[0] == 1
+    # The model is causal, so the first block does not depend on how much footage follows.
+    assert torch.allclose(run(21), first[:21], atol=1e-5)
