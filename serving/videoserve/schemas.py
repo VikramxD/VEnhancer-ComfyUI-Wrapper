@@ -6,7 +6,9 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-UpscaleModel = Literal["flashvsr-plus", "relayvsr", "seedvr2-3b", "seedvr2-7b", "realesrgan", "lanczos"]
+UpscaleModel = Literal[
+    "flashvsr-plus", "relayvsr", "recavsr", "kandinsky-vsr", "seedvr2-3b", "seedvr2-7b", "realesrgan", "lanczos",
+]
 JobState = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 
 UPLOAD_ID = r"^[0-9a-f]{32}$"

@@ -41,6 +41,10 @@ FLASHVSR_REPO = "https://github.com/OpenImagingLab/FlashVSR_Plus"
 FLASHVSR_COMMIT = "b515ffc6dba57fdc9ad84c66cadd87d05f27590a"
 RELAYVSR_REPO = "https://github.com/kopperx/RelayVSR"
 RELAYVSR_COMMIT = "a9c72a88f4c68c3df31f315ea8972feba640e3d0"
+RECAVSR_REPO = "https://github.com/kopperx/ReCaVSR"
+RECAVSR_COMMIT = "304b01ea0a02e3510e93a0f136c2be76727f437c"
+KANDINSKY_REPO = "https://github.com/kandinskylab/kandinsky-video-sr"
+KANDINSKY_COMMIT = "45594943c2929538392ca3bf6272621b6dc7740c"
 SEEDVR2_REPO = "https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler"
 SEEDVR2_COMMIT = "f7362118d67db1045f4374428a0f5c814c7d0b7a"
 
@@ -48,6 +52,7 @@ _SEEDVR2_VAE = Weight(
     "numz/SeedVR2_comfyUI", "ema_vae_fp16.safetensors", 501324814,
     "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
 )
+_KANDINSKY = "kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers"
 
 MODELS: dict[str, ModelSpec] = {
     spec.key: spec
@@ -72,6 +77,33 @@ MODELS: dict[str, ModelSpec] = {
                 Weight("kopper/RelayVSR", "flash.safetensors", 127759784),
             ),
             warmup=15, blend=6,
+        ),
+        ModelSpec(
+            key="recavsr", kind="upscale", title="ReCaVSR",
+            good_for="Fast one-step streaming at exactly the size you ask for, with a small, steady memory need.",
+            licence="Apache-2.0", source=RECAVSR_REPO, worker="recavsr",
+            weights=(
+                Weight("kopper/ReCaVSR", "transformer.safetensors", 10603673624),
+                Weight("kopper/ReCaVSR", "flashdecoder.safetensors", 228723776),
+                Weight("kopper/ReCaVSR", "prompt.safetensors", 4194392),
+            ),
+            warmup=13, blend=6,
+        ),
+        ModelSpec(
+            key="kandinsky-vsr", kind="upscale", title="Kandinsky VSR 2.0",
+            good_for="Detailed two-step diffusion up to 4K, for finals. Slow. Trained on 24 fps footage.",
+            licence="MIT", source=KANDINSKY_REPO, worker="kandinsky",
+            weights=(
+                Weight(_KANDINSKY, "model_index.json", 359),
+                Weight(_KANDINSKY, "scheduler/scheduler_config.json", 231),
+                Weight(_KANDINSKY, "transformer/config.json", 1214),
+                Weight(_KANDINSKY, "transformer/diffusion_pytorch_model.safetensors", 3187645192),
+                Weight(_KANDINSKY, "latent_upscaler/config.json", 2258),
+                Weight(_KANDINSKY, "latent_upscaler/diffusion_pytorch_model.safetensors", 7308101968),
+                Weight(_KANDINSKY, "vae/config.json", 569),
+                Weight(_KANDINSKY, "vae/diffusion_pytorch_model.safetensors", 6955556660),
+            ),
+            warmup=8, blend=6,
         ),
         ModelSpec(
             key="seedvr2-3b", kind="upscale", title="SeedVR2 3B",
