@@ -10,6 +10,7 @@ _CLASSES = {
     "seedvr2-3b": ("seedvr2", "SeedVR2"),
     "seedvr2-7b": ("seedvr2", "SeedVR2"),
     "realesrgan": ("realesrgan", "RealESRGAN"),
+    "vividface": ("vividface", "VividFace"),
     "rife": ("rife", "RIFE"),
 }
 

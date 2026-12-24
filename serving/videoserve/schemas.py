@@ -59,6 +59,12 @@ class Upscale(Strict):
         return self
 
 
+class Faces(Strict):
+    """Restore faces with VividFace, after upscaling. It invents plausible detail, so keep it off for evidence."""
+
+    strength: float = Field(0.7, gt=0, le=1, description="1 replaces the face, lower keeps more of the original.")
+
+
 class Interpolate(Strict):
     """Raise the frame rate with RIFE 4.25."""
 
@@ -103,6 +109,7 @@ class JobRequest(Strict):
     source: Source
     prepare: Prepare = Field(default_factory=Prepare)
     upscale: Optional[Upscale] = Field(default_factory=Upscale)
+    faces: Optional[Faces] = None
     interpolate: Optional[Interpolate] = None
     finish: Finish = Field(default_factory=Finish)
     output: Output = Field(default_factory=Output)

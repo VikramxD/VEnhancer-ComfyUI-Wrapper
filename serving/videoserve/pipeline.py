@@ -63,6 +63,8 @@ def run_job(request: JobRequest, source: Path, host: Host, *, lut: Optional[Path
     if out_frames > host.limits.max_output_frames:
         raise PlanError(f"the output would have {out_frames} frames; the limit is {host.limits.max_output_frames}")
 
+    stages = sum([request.upscale is not None, request.faces is not None, out_fps != fps])
+    spans = iter([(0.1 + 0.75 * i / stages, 0.1 + 0.75 * (i + 1) / stages) for i in range(stages)])
     if request.upscale:
         spec = MODELS[request.upscale.model]
         length = min(MAX_SEGMENT_FRAMES, max(48, round(SEGMENT_SECONDS * fps)))
@@ -73,9 +75,22 @@ def run_job(request: JobRequest, source: Path, host: Host, *, lut: Optional[Path
                  segment=s.to_dict(), fps=str(fps), src=size, dst=target, options=options)
             for s in segments
         ]
-        end = 0.6 if out_fps != fps else 0.85
-        video = _fan_out(host, "upscaling", spec.worker, tasks, segments, target, fps, 0.1, end)
+        video = _fan_out(host, "upscaling", spec.worker, tasks, segments, target, fps, *next(spans))
         size = target
+
+    if request.faces:
+        if not video.is_relative_to(host.shared):
+            video = _share(video, host)
+        spec = MODELS["vividface"]
+        length = min(MAX_SEGMENT_FRAMES, max(48, round(SEGMENT_SECONDS * fps)))
+        segments = plan_segments(frames, target=length, cuts=cuts, warmup=spec.warmup, blend=spec.blend)
+        tasks = [
+            dict(kind="faces", model=spec.key, source=str(video), folder=str(host.shared / "faces"),
+                 segment=s.to_dict(), fps=str(fps), src=size, dst=size, cuts=cuts,
+                 options={"strength": request.faces.strength})
+            for s in segments
+        ]
+        video = _fan_out(host, "restoring faces", spec.worker, tasks, segments, size, fps, *next(spans))
 
     if out_fps != fps:
         if not video.is_relative_to(host.shared):
@@ -87,7 +102,8 @@ def run_job(request: JobRequest, source: Path, host: Host, *, lut: Optional[Path
                  source_frames=frames, cuts=cuts)
             for s in segments
         ]
-        video = _fan_out(host, "interpolating", MODELS["rife"].worker, tasks, segments, size, out_fps, 0.65, 0.85)
+        video = _fan_out(host, "interpolating", MODELS["rife"].worker, tasks, segments, size, out_fps,
+                         *next(spans))
 
     host.report("finishing", 0.88)
     if lut:
@@ -154,7 +170,7 @@ def _target_fps(request: JobRequest, fps: Fraction) -> Fraction:
 
 def _fan_out(host: Host, stage: str, pool: str, tasks: list[dict], segments, size, fps,
              begin: float, end: float) -> Path:
-    joined = host.scratch / f"{stage}.mp4"
+    joined = host.scratch / f"{stage.replace(' ', '-')}.mp4"
     host.report(stage, begin)
     for done, _ in enumerate(host.execute(pool, tasks), start=1):
         host.report(stage, begin + (end - begin) * done / len(tasks))

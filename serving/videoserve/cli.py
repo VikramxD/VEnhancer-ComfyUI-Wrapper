@@ -26,6 +26,7 @@ def main(argv=None) -> None:
     parser.add_argument("--model", choices=upscalers, default="flashvsr-plus")
     parser.add_argument("--scale", type=float, default=2.0)
     parser.add_argument("--fps", type=float, help="Interpolate to this frame rate")
+    parser.add_argument("--faces", action="store_true", help="Restore faces with VividFace after upscaling")
     parser.add_argument("--request", type=Path, help="A JSON job request (its source is ignored) instead of the options above")
     parser.add_argument("--weights", type=Path, default=Path(os.environ.get("VIDEOSERVE_WEIGHTS", "weights")))
     parser.add_argument("--download", action="store_true", help="Fetch missing weights first")
@@ -42,11 +43,12 @@ def main(argv=None) -> None:
     else:
         request = JobRequest.model_validate({
             "source": source, "upscale": {"model": args.model, "scale": args.scale},
+            "faces": {} if args.faces else None,
             "interpolate": {"fps": args.fps} if args.fps else None,
         })
     if args.download:
         wanted = [request.upscale.model] if request.upscale else []
-        for model in [*wanted, *(["rife"] if request.interpolate else [])]:
+        for model in [*wanted, *(["vividface"] if request.faces else []), *(["rife"] if request.interpolate else [])]:
             download_weights(args.weights, model)
 
     with tempfile.TemporaryDirectory(prefix="videoserve-") as work:

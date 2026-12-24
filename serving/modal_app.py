@@ -59,7 +59,7 @@ def settings() -> dict[str, str]:
     names = [
         "APP", "MAX_GPUS", "KEEP_WARM", "IDLE_SECONDS", "RETENTION_HOURS", "GPU_SNAPSHOT", "MAX_JOBS",
         "KEEP_API_WARM", "MAX_SOURCE_BYTES", "MAX_UPLOAD_BYTES",
-        "GPU_FLASHVSR", "GPU_RELAYVSR", "GPU_SEEDVR2", "GPU_FRAMES",
+        "GPU_FLASHVSR", "GPU_RELAYVSR", "GPU_SEEDVR2", "GPU_FRAMES", "GPU_FACES",
     ]
     return {key: os.environ[key] for name in names if (key := f"VIDEOSERVE_{name}") in os.environ}
 
@@ -105,6 +105,13 @@ seedvr2_image = finish(
 frames_image = finish(
     base("3.12").pip_install("torch==2.10.0", "torchvision==0.25.0", index_url=CU128).pip_install(
         *CORE, "spandrel==0.4.2"
+    )
+)
+
+faces_image = finish(
+    base("3.12").pip_install("torch==2.10.0", index_url=CU128).pip_install(
+        *CORE, "diffusers==0.37.1", "accelerate>=1.0,<2", "ftfy>=6", "transformers>=4.49,<6",
+        "opencv-python-headless>=4.10,<5", "safetensors>=0.6",
     )
 )
 
@@ -199,6 +206,19 @@ class Frames(Worker):
         return self._run(job_id, task)
 
 
+@pool(image=faces_image, gpu=gpus("FACES", "A10,L4"))
+class Faces(Worker):
+    model: str = modal.parameter()
+
+    @modal.enter(snap=SNAPSHOT)
+    def load(self):
+        self._load()
+
+    @modal.method()
+    def run(self, job_id: str, task: dict) -> dict:
+        return self._run(job_id, task)
+
+
 @app.function(image=cpu_image, volumes={DATA: data}, cpu=4.0, memory=8192, timeout=3600, max_containers=MAX_GPUS)
 def resize(job_id: str, task: dict) -> dict:
     from videoserve.engine import Engine
@@ -209,7 +229,7 @@ def resize(job_id: str, task: dict) -> dict:
     return result
 
 
-POOLS = {"flashvsr": FlashVSR, "relayvsr": RelayVSR, "seedvr2": SeedVR2, "frames": Frames}
+POOLS = {"flashvsr": FlashVSR, "relayvsr": RelayVSR, "seedvr2": SeedVR2, "frames": Frames, "faces": Faces}
 
 # --- jobs ------------------------------------------------------------------------
 
@@ -303,7 +323,8 @@ def api():
 # --- upkeep ----------------------------------------------------------------------
 
 
-@app.function(image=cpu_image, volumes={WEIGHTS: weights}, timeout=3 * 3600)
+# The faces image, because VividFace's prompt embedding is computed with torch after the download.
+@app.function(image=faces_image, volumes={WEIGHTS: weights}, cpu=4.0, memory=16384, timeout=3 * 3600)
 def download(models: str = "flashvsr-plus,rife") -> None:
     """Fetch weights into the Volume: ``modal run modal_app.py::download --models flashvsr-plus,rife``."""
     names = list(registry.MODELS) if models == "all" else [name.strip() for name in models.split(",")]

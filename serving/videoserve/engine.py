@@ -186,6 +186,13 @@ class Engine:
                                 frames, first=first, start=segment.start, stop=segment.stop, total=total,
                                 src_fps=source_fps, dst_fps=fps, cuts=task["cuts"], size=src, emit=emitter,
                             )
+                    elif task["kind"] == "faces":
+                        first, count = segment.read_start, segment.read_stop - segment.read_start
+                        backend.restore(
+                            lambda size: media.FrameReader(source, fps, first, count, *src, size=size),
+                            count=count, size=src, cuts=[c - first for c in task["cuts"]], options=task["options"],
+                            emit=emitter,
+                        )
                     else:
                         count = segment.read_stop - segment.read_start
                         with media.FrameReader(source, fps, segment.read_start, count, *src) as frames:

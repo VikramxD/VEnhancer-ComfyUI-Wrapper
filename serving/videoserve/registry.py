@@ -24,7 +24,7 @@ class Weight:
 @dataclass(frozen=True)
 class ModelSpec:
     key: str
-    kind: str  # "upscale" or "interpolate"
+    kind: str  # "upscale", "faces" or "interpolate"
     title: str
     good_for: str
     licence: str
@@ -111,6 +111,21 @@ MODELS: dict[str, ModelSpec] = {
             licence="none needed", source="https://ffmpeg.org", worker="cpu",
         ),
         ModelSpec(
+            key="vividface", kind="faces", title="VividFace",
+            good_for="Face restoration made for video: one diffusion step over up to 81 frames at a time.",
+            licence="Apache-2.0", source="https://github.com/shulianz/VividFace", worker="faces",
+            weights=(
+                Weight("shulianz/VividFace", "vividface.ckpt", 2838254976),
+                Weight("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", "vae/config.json", 724),
+                Weight("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", "vae/diffusion_pytorch_model.safetensors", 507591892),
+                Weight(
+                    "opencv/face_detection_yunet", "face_detection_yunet_2023mar.onnx", 232589,
+                    "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+                ),
+            ),
+            warmup=8, blend=6,
+        ),
+        ModelSpec(
             key="rife", kind="interpolate", title="RIFE 4.25",
             good_for="Frame-rate conversion to any target rate, with shot cuts kept sharp.",
             licence="MIT", source="https://github.com/hzwer/Practical-RIFE", worker="frames",
@@ -149,6 +164,12 @@ def download_weights(root: str | Path, model: str) -> list[str]:
             os.unlink(path)
             raise RuntimeError(f"{weight.repo}/{weight.filename} {problem}; the file was removed")
         fetched.append(weight.filename)
+    if model == "vividface":
+        from .backends.vividface import PROMPT, build_prompt
+
+        if not (base / PROMPT).is_file():
+            build_prompt(base / PROMPT)
+            fetched.append(PROMPT)
     return fetched
 
 

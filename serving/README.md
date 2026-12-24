@@ -1,6 +1,6 @@
 # videoserve
 
-An HTTP API for open-source video upscaling and post-production, built to run on [Modal](https://modal.com). One request can clean up, upscale, interpolate, grade and encode a video.
+An HTTP API for open-source video upscaling and post-production, built to run on [Modal](https://modal.com). One request can clean up, upscale, restore faces, interpolate, grade and encode a video.
 
 > **Status:** the pipeline, the API and the model adapters are tested on CPU, with stand-ins for the networks. No model has been run on a GPU yet and the app has not been deployed yet. Start with the [smoke test](#4-smoke-test) before relying on it.
 
@@ -8,7 +8,7 @@ An HTTP API for open-source video upscaling and post-production, built to run on
 
 ```
 client -> api (CPU) -> orchestrate (CPU, one per job) -> GPU pools (one container per segment)
-                            prepare                        upscale, interpolate
+                            prepare                        upscale, faces, interpolate
                             stitch, finish, encode
 ```
 
@@ -31,7 +31,7 @@ Everything specific to Modal is in `modal_app.py`. The `videoserve` package does
 | `realesrgan` | Per-frame GAN on a small GPU. Fine texture can flicker | A10, L4 | BSD-3-Clause |
 | `lanczos` | Plain resize without AI, for comparisons and tests | none | none needed |
 
-Frame interpolation uses RIFE 4.25 (MIT). Upstream code is fetched at pinned commits when the images are built. VEnhancer is not included, because its repository has no licence file.
+Frame interpolation uses RIFE 4.25 (MIT). Face restoration uses VividFace (Apache-2.0) with the YuNet detector (MIT), on an A10 or L4. Upstream code is fetched at pinned commits when the images are built. The licence texts and credits are in [licenses/](licenses/README.md). All of them allow commercial use. VEnhancer is not included, because its repository has no licence file.
 
 ## Deploy to Modal
 
@@ -59,11 +59,11 @@ modal secret create videoserve \
 ### 3. Download weights and deploy
 
 ```bash
-modal run modal_app.py::download --models flashvsr-plus,rife,realesrgan
+modal run modal_app.py::download --models flashvsr-plus,rife,realesrgan,vividface
 modal deploy modal_app.py
 ```
 
-Use `--models all` for every model. The deploy command prints the address of the API. Interactive documentation is at `/docs` on that address.
+Use `--models all` for every model. For `vividface` this also downloads Wan's 11 GB text encoder once, keeps one small vector from it and discards the rest. The deploy command prints the address of the API. Interactive documentation is at `/docs` on that address.
 
 ### 4. Smoke test
 
@@ -107,12 +107,15 @@ A job with every stage in use. All of them except `source` are optional:
   "source": {"url": "https://example.com/input.mp4"},
   "prepare": {"deinterlace": false, "denoise": "light", "stabilize": false, "tonemap": false},
   "upscale": {"model": "flashvsr-plus", "height": 2160, "motion": "normal", "seed": 42},
+  "faces": {"strength": 0.7},
   "interpolate": {"fps": 60},
   "finish": {"deband": true, "sharpen": 0.2, "lut_upload_id": null, "grain": 4, "loudness_lufs": -14},
   "output": {"codec": "h265", "quality": "high", "bit_depth": 10, "put_url": "https://bucket.example.com/presigned"},
   "webhook_url": "https://example.com/hooks/video"
 }
 ```
+
+`faces` is off unless you ask for it. It finds faces, follows each one through the shot and restores it over many frames at once, so detail does not flicker. Faces whose crop is under 64 pixels, and all but the 12 largest per segment, are left alone. The model invents plausible detail, so a restored face can differ from the real person. Tell your users this, and do not use it on footage meant to identify someone.
 
 Leave out `upscale` for 2x with the default model, or set it to `null` to skip upscaling. Codecs are `h264`, `h265`, `av1` and `prores`.
 
@@ -129,7 +132,7 @@ Set these in the shell when you run `modal deploy`:
 | `VIDEOSERVE_IDLE_SECONDS` | 120 | How long a GPU container waits for more work |
 | `VIDEOSERVE_MAX_JOBS` | 20 | Jobs that run at once. The rest wait in the queue |
 | `VIDEOSERVE_KEEP_API_WARM` | 0 | Set to 1 to avoid a cold start of the API itself |
-| `VIDEOSERVE_GPU_FLASHVSR`, `_RELAYVSR`, `_SEEDVR2`, `_FRAMES` | see above | GPU types in order of preference, such as `H100,L40S` |
+| `VIDEOSERVE_GPU_FLASHVSR`, `_RELAYVSR`, `_SEEDVR2`, `_FRAMES`, `_FACES` | see above | GPU types in order of preference, such as `H100,L40S` |
 | `VIDEOSERVE_GPU_SNAPSHOT` | 0 | 1 turns on Modal's GPU memory snapshots (alpha) for faster cold starts. Untested here |
 | `VIDEOSERVE_RETENTION_HOURS` | 72 | When uploads and outputs are deleted |
 | `VIDEOSERVE_MAX_SOURCE_BYTES` | 8 GiB | Largest file fetched from `source.url` |
@@ -158,7 +161,6 @@ For an AI model you also need its packages, listed per image in `modal_app.py`, 
 - Output is SDR. HDR input is refused unless you set `prepare.tonemap`.
 - Sources can be up to 30 minutes and 200,000 frames.
 - Encoding uses the CPU. Modal does not promise access to the GPU's video encoder.
-- There is no face restoration yet.
 
 ## Tests
 
@@ -167,4 +169,4 @@ pip install -e ".[api,modal,dev]" torch
 pytest
 ```
 
-Tests of the three upstream adapters are skipped unless the `VIDEOSERVE_*_DIR` variables above point at the pinned checkouts and their packages are installed.
+Tests of the upstream adapters are skipped unless the `VIDEOSERVE_*_DIR` variables above point at the pinned checkouts and their packages are installed. For the face restoration comparisons, `VIDEOSERVE_DIFFSYNTH_DIR` is the `diffsynth` folder of the unpacked diffsynth 1.1.7 wheel and `VIDEOSERVE_YUNET` is the detector file.
