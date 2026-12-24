@@ -1,0 +1,3 @@
+# Only for the Restore Video Faces node.
+diffusers>=0.35
+opencv-python-headless>=4.10

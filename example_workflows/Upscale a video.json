@@ -1,0 +1,384 @@
+{
+  "id": "a3caebf4-470a-407e-825b-b73b65a0b5e3",
+  "revision": 0,
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        270,
+        225.875
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "file",
+          "name": "file",
+          "type": "COMBO",
+          "widget": {
+            "name": "file"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "widgets_values": [
+        "clip.mp4",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "clip.mp4",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 2,
+      "type": "VSRLoadUpscaler",
+      "pos": [
+        0,
+        420
+      ],
+      "size": [
+        270,
+        154
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRLoadUpscaler"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "variant",
+          "name": "model.variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.variant"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_correction",
+          "name": "model.color_correction",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.color_correction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frames_per_chunk",
+          "name": "model.frames_per_chunk",
+          "type": "INT",
+          "widget": {
+            "name": "model.frames_per_chunk"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "download_missing",
+          "name": "download_missing",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "download_missing"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        "SeedVR2",
+        "3B int8",
+        "lab",
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "model": "SeedVR2",
+        "model.variant": "3B int8",
+        "model.color_correction": "lab",
+        "model.frames_per_chunk": 0,
+        "download_missing": true
+      }
+    },
+    {
+      "id": 3,
+      "type": "VSRUpscaleVideo",
+      "pos": [
+        420,
+        0
+      ],
+      "size": [
+        270,
+        198
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRUpscaleVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "link": 1
+        },
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 2
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "pixels",
+          "name": "size.pixels",
+          "type": "INT",
+          "widget": {
+            "name": "size.pixels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "segment_frames",
+          "name": "segment_frames",
+          "type": "INT",
+          "widget": {
+            "name": "segment_frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "crf",
+          "name": "crf",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crf"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "widgets_values": [
+        "short side",
+        1080,
+        0,
+        "fixed",
+        121,
+        14
+      ],
+      "widgets_values_named": {
+        "size": "short side",
+        "size.pixels": 1080,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "segment_frames": 121,
+        "crf": 14
+      }
+    },
+    {
+      "id": 4,
+      "type": "SaveVideo",
+      "pos": [
+        840,
+        0
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 3
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "video/upscaled",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/upscaled",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "pos": [
+        -520,
+        0
+      ],
+      "size": [
+        460,
+        440
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "## Upscale a video\n\n1. Pick your file in **Load Video**.\n2. Pick a model in **Load Video Upscaler**. Missing weights are downloaded on the first run.\n3. Set the size in **Upscale Video** and press Run.\n\n- **SeedVR2** repairs damaged or compressed footage. 3B int8 is the smallest.\n- **RelayVSR** keeps texture steady over long shots.\n- **FlashVSR+** works through the clip in one pass; try *high* motion for fast action.\n- **Image upscaler** runs any image model in `models/upscale_models`, with optional deflicker.\n\nOut of memory? Lower **segment_frames**, or ask for a smaller size."
+      ],
+      "widgets_values_named": {
+        "text": "## Upscale a video\n\n1. Pick your file in **Load Video**.\n2. Pick a model in **Load Video Upscaler**. Missing weights are downloaded on the first run.\n3. Set the size in **Upscale Video** and press Run.\n\n- **SeedVR2** repairs damaged or compressed footage. 3B int8 is the smallest.\n- **RelayVSR** keeps texture steady over long shots.\n- **FlashVSR+** works through the clip in one pass; try *high* motion for fast action.\n- **Image upscaler** runs any image model in `models/upscale_models`, with optional deflicker.\n\nOut of memory? Lower **segment_frames**, or ask for a smaller size."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "VIDEO_UPSCALER"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      1,
+      "VIDEO"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

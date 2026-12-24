@@ -1,0 +1,969 @@
+{
+  "id": "9c21c7ff-42fd-4760-a751-d3926d732b42",
+  "revision": 0,
+  "last_node_id": 11,
+  "last_link_id": 9,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "pos": [
+        340,
+        150
+      ],
+      "size": [
+        270,
+        225.875
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "file",
+          "name": "file",
+          "type": "COMBO",
+          "widget": {
+            "name": "file"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            2,
+            5,
+            8
+          ]
+        }
+      ],
+      "widgets_values": [
+        "clip.mp4",
+        "image"
+      ],
+      "widgets_values_named": {
+        "file": "clip.mp4",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 2,
+      "type": "MarkdownNote",
+      "pos": [
+        -520,
+        0
+      ],
+      "size": [
+        460,
+        260
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "widgets_values": [
+        "## Compare upscalers\n\nThe same clip goes through three models with the same size. Use a clip of a few seconds.\n\nThe three results are saved with the model's name. Remove a row, or change its model, to compare something else."
+      ],
+      "widgets_values_named": {
+        "text": "## Compare upscalers\n\nThe same clip goes through three models with the same size. Use a clip of a few seconds.\n\nThe three results are saved with the model's name. Remove a row, or change its model, to compare something else."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 3,
+      "type": "VSRLoadUpscaler",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        270,
+        154
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRLoadUpscaler"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "variant",
+          "name": "model.variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.variant"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_correction",
+          "name": "model.color_correction",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.color_correction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "frames_per_chunk",
+          "name": "model.frames_per_chunk",
+          "type": "INT",
+          "widget": {
+            "name": "model.frames_per_chunk"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "download_missing",
+          "name": "download_missing",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "download_missing"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "widgets_values": [
+        "SeedVR2",
+        "3B int8",
+        "lab",
+        0,
+        true
+      ],
+      "widgets_values_named": {
+        "model": "SeedVR2",
+        "model.variant": "3B int8",
+        "model.color_correction": "lab",
+        "model.frames_per_chunk": 0,
+        "download_missing": true
+      }
+    },
+    {
+      "id": 4,
+      "type": "VSRUpscaleVideo",
+      "pos": [
+        700,
+        0
+      ],
+      "size": [
+        270,
+        198
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRUpscaleVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "link": 1
+        },
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 2
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "factor",
+          "name": "size.factor",
+          "type": "FLOAT",
+          "widget": {
+            "name": "size.factor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "segment_frames",
+          "name": "segment_frames",
+          "type": "INT",
+          "widget": {
+            "name": "segment_frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "crf",
+          "name": "crf",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crf"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "widgets_values": [
+        "scale by",
+        2,
+        0,
+        "fixed",
+        121,
+        14
+      ],
+      "widgets_values_named": {
+        "size": "scale by",
+        "size.factor": 2,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "segment_frames": 121,
+        "crf": 14
+      }
+    },
+    {
+      "id": 5,
+      "type": "SaveVideo",
+      "pos": [
+        1040,
+        0
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 3
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "video/compare SeedVR2",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/compare SeedVR2",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "VSRLoadUpscaler",
+      "pos": [
+        0,
+        460
+      ],
+      "size": [
+        270,
+        130
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRLoadUpscaler"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "variant",
+          "name": "model.variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.variant"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "detail",
+          "name": "model.detail",
+          "type": "FLOAT",
+          "widget": {
+            "name": "model.detail"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "download_missing",
+          "name": "download_missing",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "download_missing"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "widgets_values": [
+        "RelayVSR",
+        "2x",
+        1,
+        true
+      ],
+      "widgets_values_named": {
+        "model": "RelayVSR",
+        "model.variant": "2x",
+        "model.detail": 1,
+        "download_missing": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "VSRUpscaleVideo",
+      "pos": [
+        700,
+        460
+      ],
+      "size": [
+        270,
+        198
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRUpscaleVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "link": 4
+        },
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 5
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "factor",
+          "name": "size.factor",
+          "type": "FLOAT",
+          "widget": {
+            "name": "size.factor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "segment_frames",
+          "name": "segment_frames",
+          "type": "INT",
+          "widget": {
+            "name": "segment_frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "crf",
+          "name": "crf",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crf"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "widgets_values": [
+        "scale by",
+        2,
+        0,
+        "fixed",
+        121,
+        14
+      ],
+      "widgets_values_named": {
+        "size": "scale by",
+        "size.factor": 2,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "segment_frames": 121,
+        "crf": 14
+      }
+    },
+    {
+      "id": 8,
+      "type": "SaveVideo",
+      "pos": [
+        1040,
+        460
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 6
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "video/compare RelayVSR",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/compare RelayVSR",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 9,
+      "type": "VSRLoadUpscaler",
+      "pos": [
+        0,
+        920
+      ],
+      "size": [
+        270,
+        154
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRLoadUpscaler"
+      },
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "variant",
+          "name": "model.variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.variant"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "motion",
+          "name": "model.motion",
+          "type": "COMBO",
+          "widget": {
+            "name": "model.motion"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "color_correction",
+          "name": "model.color_correction",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "model.color_correction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "download_missing",
+          "name": "download_missing",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "download_missing"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "widgets_values": [
+        "FlashVSR+",
+        "turbo",
+        "normal",
+        true,
+        true
+      ],
+      "widgets_values_named": {
+        "model": "FlashVSR+",
+        "model.variant": "turbo",
+        "model.motion": "normal",
+        "model.color_correction": true,
+        "download_missing": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "VSRUpscaleVideo",
+      "pos": [
+        700,
+        920
+      ],
+      "size": [
+        270,
+        198
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VSRUpscaleVideo"
+      },
+      "inputs": [
+        {
+          "localized_name": "upscaler",
+          "name": "upscaler",
+          "type": "VIDEO_UPSCALER",
+          "link": 7
+        },
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 8
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "factor",
+          "name": "size.factor",
+          "type": "FLOAT",
+          "widget": {
+            "name": "size.factor"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "segment_frames",
+          "name": "segment_frames",
+          "type": "INT",
+          "widget": {
+            "name": "segment_frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "crf",
+          "name": "crf",
+          "type": "FLOAT",
+          "widget": {
+            "name": "crf"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "widgets_values": [
+        "scale by",
+        2,
+        0,
+        "fixed",
+        121,
+        14
+      ],
+      "widgets_values_named": {
+        "size": "scale by",
+        "size.factor": 2,
+        "seed": 0,
+        "control_after_generate": "fixed",
+        "segment_frames": 121,
+        "crf": 14
+      }
+    },
+    {
+      "id": 11,
+      "type": "SaveVideo",
+      "pos": [
+        1040,
+        920
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 9
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "video/compare FlashVSR plus",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/compare FlashVSR plus",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      3,
+      0,
+      4,
+      0,
+      "VIDEO_UPSCALER"
+    ],
+    [
+      2,
+      1,
+      0,
+      4,
+      1,
+      "VIDEO"
+    ],
+    [
+      3,
+      4,
+      0,
+      5,
+      0,
+      "VIDEO"
+    ],
+    [
+      4,
+      6,
+      0,
+      7,
+      0,
+      "VIDEO_UPSCALER"
+    ],
+    [
+      5,
+      1,
+      0,
+      7,
+      1,
+      "VIDEO"
+    ],
+    [
+      6,
+      7,
+      0,
+      8,
+      0,
+      "VIDEO"
+    ],
+    [
+      7,
+      9,
+      0,
+      10,
+      0,
+      "VIDEO_UPSCALER"
+    ],
+    [
+      8,
+      1,
+      0,
+      10,
+      1,
+      "VIDEO"
+    ],
+    [
+      9,
+      10,
+      0,
+      11,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}
