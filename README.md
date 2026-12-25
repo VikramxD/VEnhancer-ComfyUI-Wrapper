@@ -27,7 +27,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Early release.** The nodes and the API pass their tests on CPU, with stand-ins for the AI models. No model has been run on a GPU from this repository yet, and the API has not been deployed yet. See [what has been checked](#project-status).
+> **Early release.** All six upscalers have run with their full weights on a 48 GB GPU, through this project's pipeline. The ComfyUI nodes, the smaller weights, face restoration and frame interpolation have only been tested on CPU, and the API has not been deployed yet. See [what has been checked](#project-status).
 
 ## News
 
@@ -169,7 +169,7 @@ These were measured by its authors on an H100, from 864x480, with a faster atten
 
 ## Results
 
-There are no sample clips or measurements yet, because no model has run on a GPU here. [Results](docs/results.md) says what will be published and how to measure it.
+There are no published sample clips or measurements yet. A first test on ten short clips is done, and a benchmark is being prepared from it. [Results](docs/results.md) says what will be published and how to measure it.
 
 <!--
 RESULTS GO HERE. Replace the paragraph above once real runs exist:
@@ -183,9 +183,11 @@ Do not add output that did not come from this repository.
 | Part | State |
 | --- | --- |
 | Pipeline, export formats, HTTP API | Tested on CPU |
-| Model adapters | Tested on CPU with stub networks or random weights |
-| Real weights, GPU speed, memory use, quality | **Not tested yet** |
-| Modal images and deployment | **Not tested yet** |
+| The six upscalers, full weights (SeedVR2 as 7B) | Run on an L40S (48 GB) with ten short clips, up to 2560x1408 |
+| Quality, compared by viewers | **Not published yet** |
+| Smaller weights, face restoration, frame interpolation | Tested on CPU with stub networks or random weights. **Not run on a GPU yet** |
+| 4K output, GPUs with less than 48 GB | **Not tested yet** |
+| Deploying the API to Modal | **Not tested yet** |
 | ComfyUI nodes | Tested inside ComfyUI on CPU, with tiny or placeholder weights |
 
 ## Documentation

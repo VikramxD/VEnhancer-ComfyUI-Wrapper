@@ -80,7 +80,7 @@ Its authors report 21 frames per second and 14.1 GiB of GPU memory at 1080p on a
 
 ### SeedVR2
 
-A diffusion model for restoration, in two sizes. It processes a group of frames at once, and the group gets smaller as the output gets larger. The group sizes are starting points for a 48 GB card and have not been measured.
+A diffusion model for restoration, in two sizes. It processes a group of frames at once, and the group gets smaller as the output gets larger. Frames are encoded and decoded in tiles, because 1080p does not fit on a 48 GB card in one piece. With tiles, groups of 21 frames at 1080p ran on an L40S (48 GB). The other group sizes are starting points.
 
 ### Real-ESRGAN
 
