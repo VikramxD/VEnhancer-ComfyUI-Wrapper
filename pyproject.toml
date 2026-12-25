@@ -1,5 +1,5 @@
 [project]
-name = "ve-enhancer-comfyui"
+name = "video-upscaling-suite"
 version = "1.0.0"
 description = "Video upscaling and post-production for ComfyUI: SeedVR2, RelayVSR, FlashVSR+, Real-ESRGAN, frame interpolation and face restoration behind one set of nodes"
 readme = "README.md"
