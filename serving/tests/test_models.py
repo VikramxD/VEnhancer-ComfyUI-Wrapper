@@ -268,6 +268,27 @@ def test_small_seedvr2_weights_are_the_ones_upstream_publishes(key, monkeypatch)
 
 
 @pytest.mark.skipif("VIDEOSERVE_KANDINSKY_DIR" not in os.environ, reason="needs the pinned Kandinsky VSR checkout")
+def test_kandinsky_keeps_the_frame_corners():
+    import importlib.util
+
+    from videoserve.backends.kandinsky import keep_corners
+
+    path = os.path.join(os.environ["VIDEOSERVE_KANDINSKY_DIR"], "src/kandinsky_sr/core/algo/tiling_utils.py")
+    spec = importlib.util.spec_from_file_location("kandinsky_tiling_utils", path)
+    tiling = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tiling)
+
+    grid = tiling.TileGrid(272, 480, tops=(0, 268), lefts=(0, 480))
+    tiles = [torch.full((3, 1, 544, 960), 200.0)] * 4
+    assert tiling.stitch_tiles_hanning(tiles, grid, 540, 960, scale=2).min() < 1  # upstream's black corners
+
+    keep_corners(tiling)
+    keep_corners(tiling)
+    stitched = tiling.stitch_tiles_hanning(tiles, grid, 540, 960, scale=2)
+    assert torch.allclose(stitched, torch.full_like(stitched, 200.0), atol=1e-2)
+
+
+@pytest.mark.skipif("VIDEOSERVE_KANDINSKY_DIR" not in os.environ, reason="needs the pinned Kandinsky VSR checkout")
 @pytest.mark.parametrize("key,small_gpu", [("kandinsky-vsr", False), ("kandinsky-vsr-q8", False),
                                            ("kandinsky-vsr-q8", True)])
 @torch._dynamo.config.patch(disable=True)  # its compiled attention is written for CUDA

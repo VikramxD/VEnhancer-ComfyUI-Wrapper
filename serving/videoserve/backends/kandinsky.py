@@ -60,14 +60,35 @@ class TakeTurns:
             self.release(*names)
 
 
+def keep_corners(tiling) -> None:
+    """Stop upstream from darkening the frame corners. ``tiling`` is its ``tiling_utils`` module.
+
+    Upstream divides the blended tiles by their summed weights, but never by less than 1e-6. The
+    weights in a corner are far smaller than that. Scaling them all by one factor changes nothing
+    else, because it cancels out in the division.
+    """
+    window = tiling.hanning_window_2d
+    if getattr(window, "keeps_corners", False):
+        return
+
+    def scaled(h, w, device):
+        weights = window(h, w, device)
+        return weights / weights.min()
+
+    scaled.keeps_corners = True
+    tiling.hanning_window_2d = scaled
+
+
 class KandinskyVSR(Upscaler):
     def load(self) -> None:
         self.check_weights()
         sys.path.insert(0, str(Path(code_dir("KANDINSKY", "/opt/kandinsky-sr")) / "src"))
+        from kandinsky_sr.core.algo import tiling_utils
         from kandinsky_sr.pipeline.config import SRConfig
         from kandinsky_sr.pipeline.factory import load_sr_pipeline
         from kandinsky_sr.pipeline.warmup import warmup
 
+        keep_corners(tiling_utils)
         # Upstream writes a file next to the VAE weights, and the weights folder can be read-only.
         self._folder = link_files({w.filename: self.weights / w.filename for w in self.spec.weights})
         config = SRConfig(checkpoint_path=self._folder.name, nabla="flex", device=self.device)
