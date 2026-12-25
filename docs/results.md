@@ -1,6 +1,6 @@
 # Results
 
-**No model has been measured yet.** This page says what will be published and how to measure it, so that the first real numbers can be compared. The only timings so far are for the [CPU kernel](#kernels).
+**No model results are published here yet.** A first test on ten short clips is done, and a benchmark is being prepared from it. This page says what will be published and how to measure it, so that your own numbers can be compared. The only timings here so far are for the [CPU kernel](#kernels).
 
 ## What will go here
 

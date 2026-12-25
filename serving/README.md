@@ -2,7 +2,7 @@
 
 An HTTP API for open-source video upscaling and post-production, built to run on [Modal](https://modal.com). One request can clean up, upscale, restore faces, interpolate, grade and encode a video.
 
-> **Status:** the pipeline, the API and the model adapters are tested on CPU, with stand-ins for the networks. No model has been run on a GPU yet and the app has not been deployed yet. Start with the [smoke test](#4-smoke-test) before relying on it.
+> **Status:** the pipeline and the API are tested on CPU. The six upscalers have run with their full weights on an L40S (48 GB) on Modal, called directly and not through this app. The smaller weights, face restoration and interpolation have not run on a GPU, and the app has not been deployed yet. Start with the [smoke test](#4-smoke-test) before relying on it.
 
 ## How it works
 
@@ -148,7 +148,7 @@ Set these in the shell when you run `modal deploy`:
 
 In December 2026 Modal's [price list](https://modal.com/pricing) had the L40S at $0.000553 per second, about $2 per hour, and the A10 at $0.000275. CPU, memory and storage come on top. With the default of 8 GPUs, one busy L40S model costs about $16 per hour at most. For a first test, deploy with `VIDEOSERVE_MAX_GPUS=1`, and set a budget for your Modal workspace.
 
-There are no measured speeds in this document, because none have been measured yet.
+There are no speeds in this document yet. [Results](../docs/results.md) says what will be published.
 
 ## Run on your own machine
 
